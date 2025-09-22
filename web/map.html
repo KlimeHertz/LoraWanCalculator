@@ -1,0 +1,242 @@
+<!-- web/index.html -->
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css"/>
+  <title>Map</title>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    #map { height: 100%; }
+    .label { font: 12px/1.2 sans-serif; }
+      :root {
+    --edgebar-width: 56px;
+    --edgebar-padding: 10px;
+    --edgebar-bg: rgba(20, 22, 26, 0.9);
+    --edgebar-border: rgba(255, 255, 255, 0.08);
+    --edgebar-radius: 12px 0 0 12px;
+    --edgebar-shadow: 0 8px 24px rgba(0,0,0,.25);
+    --edgebar-icon-size: 22px;
+    --edgebar-reveal-distance: 24px; /* px from right edge to reveal */
+    --edgebar-z: 99999;
+  }
+
+  /* Hot zone for touch (and a reliable hover target) */
+  .edgebar-hotzone {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 10px; /* thin invisible strip */
+    height: 100dvh;
+    z-index: var(--edgebar-z);
+    background: transparent;
+    touch-action: none;
+  }
+
+  .edgebar {
+    position: fixed;
+    top: 50%;
+    right: 0;
+    translate: 0 -50%;
+    width: var(--edgebar-width);
+    padding: var(--edgebar-padding);
+    box-sizing: border-box;
+    background: var(--edgebar-bg);
+    border-left: 1px solid var(--edgebar-border);
+    border-top-left-radius: var(--edgebar-radius);
+    border-bottom-left-radius: var(--edgebar-radius);
+    box-shadow: var(--edgebar-shadow);
+    z-index: var(--edgebar-z);
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+
+    /* Hidden by default: slide just off-screen but leave 4px "grab" */
+    transform: translateX(calc(100% - 4px));
+    opacity: .98;
+    transition: transform 160ms ease, opacity 160ms ease;
+    pointer-events: auto;
+  }
+
+  .edgebar.edgebar--visible {
+    transform: translateX(0);
+  }
+
+  .edgebar button {
+    all: unset;
+    cursor: pointer;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.06);
+    outline: 1px solid rgba(255,255,255,0.08);
+    transition: outline-color 120ms ease, background 120ms ease, scale 120ms ease;
+  }
+  .edgebar button:hover,
+  .edgebar button:focus-visible {
+    background: rgba(255,255,255,0.12);
+    outline-color: rgba(255,255,255,0.22);
+    scale: 1.04;
+  }
+  .edgebar button:active {
+    scale: .98;
+  }
+  .edgebar button svg {
+    width: var(--edgebar-icon-size);
+    height: var(--edgebar-icon-size);
+    fill: white;
+  }
+
+  /* Respect users who prefer reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    .edgebar { transition: none; }
+  }
+
+    :root {
+      --nav-h: 56px;
+      --bg: #0f172a;       /* slate-900 */
+      --fg: #e2e8f0;       /* slate-200 */
+      --muted: #94a3b8;    /* slate-400 */
+      --accent: #22d3ee;   /* cyan-400 */
+      --hover: #1e293b;    /* slate-800 */
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+      background: #0b1020;
+      color: var(--fg);
+      padding-top: var(--nav-h); /* keep content below fixed navbar */
+    }
+
+    /* NAV BAR */
+    .top-nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: var(--nav-h);
+      background: var(--bg);
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .top-nav .nav-inner {
+      width: min(1100px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: .2px;
+      color: var(--fg);
+      opacity: .9;
+      user-select: none;
+    }
+    .brand .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      background: #0b1327;
+      color: var(--muted);
+      cursor: pointer;
+      transition: transform .08s ease, background .15s ease, color .15s ease, border-color .15s ease;
+      outline: none;
+    }
+    .nav-btn:hover { background: var(--hover); color: var(--fg); }
+    .nav-btn:active { transform: translateY(1px) scale(.98); }
+    .nav-btn[aria-current="page"] {
+      color: var(--accent);
+      border-color: #164e63;
+      background: #0a1723;
+      box-shadow: inset 0 0 0 1px #0e7490;
+    }
+    .nav-btn svg {
+      width: 22px; height: 22px;
+      pointer-events: none;
+    }
+
+    /* demo content */
+    .content {
+      padding: 24px;
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+    .hint { color: var(--muted); font-size: 14px; }
+    code.kbd {
+      background: #0a1223;
+      border: 1px solid #1f2937;
+      padding: 2px 6px; border-radius: 6px; color: var(--fg);
+    }
+
+    @media (max-width: 480px) {
+      .brand-text { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="edgebar-hotzone" aria-hidden="true"></div>
+  <nav class="top-nav">
+    <div class="nav-inner">
+      <div class="brand" aria-label="Brand">
+        <span class="dot"></span>
+        <span class="brand-text">My App</span>
+      </div>
+      <div id="nav-icons" class="nav-group" role="menubar" aria-label="Primary">
+      </div>
+    </div>
+  </nav>
+  <nav class="edgebar" aria-label="Quick actions">
+    <!-- Icon 1 -->
+    <button type="button" class="edgebar-btn" data-action="gateway" data-item-id = "loraGetwayIcon" aria-label="Gateway">
+      <!-- antenna / signal icon -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 6.364 15.364l-1.414-1.414A7 7 0 1 0 5.05 8.05L3.636 6.636A9 9 0 0 1 12 3zm0 4a5 5 0 0 1 3.536 8.536l-1.414-1.414A3 3 0 1 0 8.88 9.88L7.464 8.464A5 5 0 0 1 12 7zm0 4a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+    </button>
+
+    <!-- Icon 2 -->
+    <button type="button" class="edgebar-btn" data-action="temp-sensor"  data-item-id = "loraTempSensIcon" aria-label="Temperature sensor">
+      <!-- thermometer icon -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.76V5a3 3 0 1 0-6 0v9.76a5 5 0 1 0 6 0zM10 5a1 1 0 0 1 2 0v10.41l.3.23a3 3 0 1 1-2.6 0l.3-.23V5z"/></svg>
+    </button>
+
+    <!-- Icon 3 -->
+    <button type="button" class="edgebar-btn" data-action="water-level" data-item-id="loraWterLvlSensIcon" aria-label="Water level sensor">
+      <!-- water droplet icon -->
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.66 2.58a1 1 0 0 0-1.32 0C8.2 5.27 5 9.17 5 12.5A7 7 0 0 0 19 12.5c0-3.33-3.2-7.23-6.34-9.92zM12 20a5.5 5.5 0 0 1-5.5-5.5c0-2.43 2.46-5.76 5.5-8.45 3.04 2.69 5.5 6.02 5.5 8.45A5.5 5.5 0 0 1 12 20z"/></svg>
+    </button>
+  </nav>
+  <script type="module" src="./drawer.js"></script>
+  <script type="module" src="./marker.js"></script>
+  <script type="module" src="./mapmanager.js"></script>
+  <script src="vendor/qwebchannel/qwebchannel.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="navbar.js"></script>
+  <script type="module" src="map.js"></script>
+</body>
+</html>

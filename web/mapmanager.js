@@ -1,0 +1,126 @@
+import { mapMarker } from './marker.js';
+import { InfoBox } from './components.js';
+
+export class MapManager {
+    constructor(lat, lng, zoom) {
+        this.lat = lat;
+        this.lng = lng;
+        this.zoom = zoom;
+        this.py = null;
+        this.markers = new Map();
+        this.currentIcon = "loraGetwayIcon";
+        this.instance = L.map('map', { zoomControl: true }).setView([lat, lng], zoom);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
+         .addTo(this.instance);
+        
+        new QWebChannel(qt.webChannelTransport, (channel) =>  {
+            this.py = channel.objects.pyjs;
+        });
+    }
+
+    getPyBridge() {
+      return this.py;
+    }
+
+    _genId() { 
+      return 'm_' + Math.random().toString(36).slice(2, 9); 
+    }
+
+    addMarker(lat, lng, label, id) {
+      id = id || this._genId();     
+      // Show info box to enter details
+      let deviceType = "";
+      switch(this.currentIcon) {
+        case 'loraGetwayIcon':
+          deviceType = 'Lora Gateway';
+          break;
+        case 'loraTempSensIcon':
+          deviceType = 'Lora Temperature Sensor';
+          break;
+        case 'loraWterLvlSensIcon':
+          deviceType = 'Lora Water Level Sensor';
+          break;
+        default:
+          deviceType = 'Unknown Device';
+      }
+
+      const infoB = new InfoBox({
+      title: "Add Sensor",
+      submitText: "Save",
+      fields: [
+        { name: "name", label: "Name", required: true, placeholder: "e.g., Gateway A" },
+        { name: "type", label: "Type", type: "text", required: true, value: deviceType, editable: false },
+        { name: "lat", label: "Latitude", type: "number", step: "any", required: true, value: lat, editable: false,
+          validate: (v) => (v < -90 || v > 90) ? "Latitude must be between -90 and 90" : undefined
+        },
+        { name: "lng", label: "Longitude", type: "number", step: "any", required: true, value: lng, editable: false,
+          validate: (v) => (v < -180 || v > 180) ? "Longitude must be between -180 and 180" : undefined
+        },
+        { name: "notes", label: "Notes", type: "textarea", rows: 3, placeholder: "Optional notes" },
+        { name: "active", label: "Active?", type: "checkbox", value: true }
+      ],
+      onSubmit: async (values) => {
+        console.log("Submitted:", values);
+        // e.g., send to backend or to PyQt via QWebChannel
+      },
+      onCancel: () => {
+        // delete the marker if cancelled
+        this.removeMarker(id);
+      }
+    }, this.py);
+    infoB.show();
+
+    const mMarker = new mapMarker(lat, lng, label, id, this.currentIcon, this.instance);
+    let markerInstance=mMarker.addToMap();
+    if (label) markerInstance.bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
+  
+    markerInstance.on('dragend', (e) => {
+      const p = e.target.getLatLng();
+      if (this.py?.onMarkerDragged) this.py.onMarkerDragged(id, p.lat, p.lng);
+    });
+    markerInstance.on('click', () => {
+      if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
+    });
+  
+    this.markers.set(id,markerInstance);
+    if (this.py?.onMarkerAdded) this.py.onMarkerAdded(id, lat, lng);
+    return id;
+    }
+
+    removeMarker(id) {
+      const markerInstance = this.markers.get(id);
+      if (!markerInstance) return false;
+      this.instance.removeLayer(markerInstance);
+      this.markers.delete(id);
+      if (this.py && this.py.onMarkerRemoved) this.py.onMarkerRemoved(id);
+      return true;
+    }
+
+    clearMarkers() {
+      for (const [id, markerInstance] of this.markers.entries()) {
+        this.instance.removeLayer(markerInstance);
+        if (this.py && this.py.onMarkerRemoved) this.py.onMarkerRemoved(id);
+      }
+      this.markers.clear();
+    }
+
+    getAllMarkerCoords() {
+      const out = {};
+      for (const [id, markerInstance] of this.markers.entries()) {
+        const p = markerInstance.getLatLng();
+        out[id] = { lat: p.lat, lng: p.lng };
+      }
+      return out;
+    }
+
+    setupMapEvents() {
+      this.instance.on('click', (e) => {
+        const id = this.addMarker(e.latlng.lat, e.latlng.lng, '', null);
+        if (this.py && this.py.onMapClick) this.py.onMapClick(e.latlng.lat, e.latlng.lng, id);
+      });
+    }
+
+    setNewIcon(newIcon) {
+        this.currentIcon = newIcon;
+    }
+}
