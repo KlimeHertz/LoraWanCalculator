@@ -80,4 +80,12 @@ export class mapMarker {
     getId() {
       return this.id;
     }
+    
+    getLat(){
+      return this.lat
+    }
+
+    getLong(){
+      return this.lng
+    }
 }

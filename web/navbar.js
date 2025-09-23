@@ -59,3 +59,12 @@ bar.addEventListener('click', (e) => {
   btn.dispatchEvent(event);
 });
 
+export function disableAllEdgeBar(){
+  const buttons = document.querySelectorAll('.edgebar-btn');
+  buttons.forEach(btn => btn.setAttribute('disabled', 'true'));
+}
+
+export function enableAllEdgeBar(){
+  const buttons = document.querySelectorAll('.edgebar-btn');
+  buttons.forEach(btn => btn.removeAttribute('disabled'));
+}

@@ -64,27 +64,107 @@ export const icons = {
                     </svg>`                 
 };
 
+// js/NavBar.js (message-only)
 export class NavBar {
   /**
    * @param {Object} options
-   * @param {HTMLElement} options.mount - container element to render into
+   * @param {HTMLElement} options.mount
    * @param {Array<{id:string,label:string,icon:string,onClick?:Function}>} options.items
    * @param {string} [options.activeId]
+   * @param {number} [options.defaultDuration=3500]  // ms; 0 = stay until cleared
+   * @param {"polite"|"assertive"} [options.ariaLive="polite"]
    */
-  constructor({ mount, items = [], activeId = null } = {}) {
+  constructor({ mount, items = [], activeId = null, defaultDuration = 3500, ariaLive = "polite" } = {}) {
     if (!mount) throw new Error("NavBar: 'mount' element is required");
     this.mount = mount;
     this.items = items;
     this.activeId = activeId ?? (items[0]?.id ?? null);
+    this.defaultDuration = defaultDuration;
+    this.ariaLive = ariaLive;
     this.buttons = new Map();
+    this._queue = [];
+    this._timer = null;
+
     this._render();
     this._wireKeys();
+    //this._wireOutsideClicks();
   }
 
+  // ---------- public: icons ----------
+  setActive(id) {
+    if (!this.buttons.has(id)) return;
+    if (this.activeId && this.buttons.has(this.activeId)) {
+      this.buttons.get(this.activeId).removeAttribute("aria-current");
+    }
+    this.activeId = id;
+    this.buttons.get(id).setAttribute("aria-current", "page");
+    for (const [bid, btn] of this.buttons.entries()) btn.tabIndex = (bid === id) ? 0 : -1;
+  }
+  getActive() { return this.activeId; }
+
+  // ---------- public: messaging ----------
+  /**
+   * Show a message in the center info zone.
+   * @param {string} text
+   * @param {{variant?:"info"|"success"|"warn"|"error", duration?:number}} [opts]
+   */
+  notify(text, opts = {}) {
+    const { variant = "info", duration = this.defaultDuration } = opts;
+    this._queue.push({ text, variant, duration });
+    if (!this._showing) this._dequeueAndShow();
+  }
+
+  /** Immediately clears the current message and queue. */
+  clearMessages() {
+    this._queue = [];
+    this._hideInfo(true);
+  }
+
+  attachObserver(observer){
+    this.observer = observer;
+  }
+
+  disableAllExceptActive() {
+    for (const [id, btn] of this.buttons.entries()) {
+      const keepEnabled = (this.activeId && id === this.activeId);
+      btn.disabled = !keepEnabled;
+      btn.setAttribute("aria-disabled", String(!keepEnabled));
+      // keep tabbing only on the active one
+      btn.tabIndex = keepEnabled ? 0 : -1;
+    }
+}
+
+  enableAll() {
+    for (const [id, btn] of this.buttons.entries()) {
+      btn.disabled = false;
+      btn.setAttribute("aria-disabled", "false");
+      btn.tabIndex = (this.activeId && id === this.activeId) ? 0 : -1;
+    }
+}
+
+  // ---------- internal ----------
   _render() {
-    // Clean mount
     this.mount.innerHTML = "";
-    this.mount.setAttribute("role", "menubar");
+    this.mount.classList.add("nav-ui");
+
+    // left brand spacer (optional)
+    const spacerLeft = document.createElement("div");
+    spacerLeft.style.width = "1px"; spacerLeft.style.opacity = 0;
+    this.mount.appendChild(spacerLeft);
+
+    // info zone (aria-live for screen readers)
+    this.infoEl = document.createElement("div");
+    this.infoEl.className = "info-zone info";
+    this.infoEl.setAttribute("aria-live", this.ariaLive);
+    this.infoText = document.createElement("div");
+    this.infoText.className = "info-text";
+    this.infoEl.appendChild(this.infoText);
+    this.mount.appendChild(this.infoEl);
+
+    // right icons
+    this.iconsWrap = document.createElement("div");
+    this.iconsWrap.className = "nav-group";
+    this.mount.appendChild(this.iconsWrap);
 
     this.items.forEach((it, idx) => {
       const btn = document.createElement("button");
@@ -96,73 +176,94 @@ export class NavBar {
       btn.innerHTML = it.icon;
       btn.dataset.id = it.id;
       btn.tabIndex = idx === 0 ? 0 : -1;
-
       if (it.id === this.activeId) btn.setAttribute("aria-current", "page");
-
       btn.addEventListener("click", () => {
         this.setActive(it.id);
         if (typeof it.onClick === "function") it.onClick(it);
       });
-
-      this.mount.appendChild(btn);
+      this.iconsWrap.appendChild(btn);
       this.buttons.set(it.id, btn);
     });
   }
 
   _wireKeys() {
+    // arrow key roving for icon buttons
     this.mount.addEventListener("keydown", (e) => {
       const ids = this.items.map(i => i.id);
+      if (!ids.length) return;
       const current = this.getActive();
       const curIdx = Math.max(0, ids.indexOf(current));
-
       if (e.key === "ArrowRight") {
-        e.preventDefault();
-        const nextIdx = (curIdx + 1) % ids.length;
-        this._focusAndMaybeActivate(ids[nextIdx], e);
+        e.preventDefault(); this._focus(ids[(curIdx + 1) % ids.length]);
       } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        const prevIdx = (curIdx - 1 + ids.length) % ids.length;
-        this._focusAndMaybeActivate(ids[prevIdx], e);
-      } else if (e.key === "Home") {
-        e.preventDefault();
-        this._focusAndMaybeActivate(ids[0], e);
-      } else if (e.key === "End") {
-        e.preventDefault();
-        this._focusAndMaybeActivate(ids[ids.length - 1], e);
-      } else if (e.key === "Enter" || e.key === " ") {
-        // activate focused
-        const focusedBtn = document.activeElement;
-        if (focusedBtn?.classList.contains("nav-btn")) {
-          focusedBtn.click();
-        }
+        e.preventDefault(); this._focus(ids[(curIdx - 1 + ids.length) % ids.length]);
       }
     });
   }
 
-  _focusAndMaybeActivate(id, e) {
-    const btn = this.buttons.get(id);
-    if (!btn) return;
-    btn.focus();
-    // Do not auto-activate on arrow keys; only focus
-  }
-
-  setActive(id) {
-    if (!this.buttons.has(id)) return;
-    // Remove previous
+  clearActive() {
     if (this.activeId && this.buttons.has(this.activeId)) {
       this.buttons.get(this.activeId).removeAttribute("aria-current");
     }
-    // Set new
-    this.activeId = id;
-    this.buttons.get(id).setAttribute("aria-current", "page");
-
-    // Update tab order (roving tabindex)
-    for (const [bid, btn] of this.buttons.entries()) {
-      btn.tabIndex = (bid === id) ? 0 : -1;
+    this.activeId = null;
+    // no icon is “current”; make them unfocusable via roving tabindex
+    for (const [, btn] of this.buttons.entries()) btn.tabIndex = -1;
+    this.clearMessages();
     }
+
+  _wireOutsideClicks() {
+  // Use pointerdown so it fires before focus changes; fallback to mousedown if needed
+  this._outsideHandler = (e) => {
+    // If the click target is NOT inside the icons wrapper, clear selection
+    if (!this.iconsWrap.contains(e.target)) {
+      this.clearActive();
+    }
+  };
+  document.addEventListener("pointerdown", this._outsideHandler, true);
+  }
+  _focus(id){ const btn = this.buttons.get(id); if (btn) btn.focus(); }
+
+  _dequeueAndShow() {
+    const next = this._queue.shift();
+    if (!next) { this._showing = false; return; }
+    this._showing = true;
+    this._setInfo(next.text, next.variant);
+    this._showInfo();
+
+   /* if (this._timer) clearTimeout(this._timer);
+    if (next.duration > 0) {
+      this._timer = setTimeout(() => {
+        this._hideInfo();
+        // show next after transition
+        setTimeout(() => this._dequeueAndShow(), 170);
+      }, next.duration);
+    } else {
+      // persist until cleared; still allow queue to proceed when cleared
+      this._timer = null;}*/
   }
 
-  getActive() {
-    return this.activeId;
+  _setInfo(text, variant) {
+    this.infoText.textContent = text ?? "";
+    this.infoEl.classList.remove("info", "success", "warn", "error");
+    this.infoEl.classList.add(variant || "info");
   }
+
+  _showInfo()  { this.infoEl.classList.add("show"); }
+
+  _hideInfo(immediate = false) {
+    if (immediate) {
+      this.infoEl.classList.remove("show");
+      this._showing = false;
+      return;
+    }
+    this.infoEl.classList.remove("show");
+    // wait for CSS transition before marking not showing
+    setTimeout(() => { this._showing = false; }, 160);
+  }
+}
+
+
+export function dispatchUpperNavBarEvent(action, id=null) {
+  const event = new CustomEvent('upperbar:action', { detail: { action:action,id:id }, bubbles: true });
+  window.dispatchEvent(event);
 }

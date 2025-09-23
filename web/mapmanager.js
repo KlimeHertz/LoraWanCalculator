@@ -1,5 +1,6 @@
 import { mapMarker } from './marker.js';
 import { InfoBox } from './components.js';
+import { LineDrawer } from './drawer.js';
 
 export class MapManager {
     constructor(lat, lng, zoom) {
@@ -7,6 +8,8 @@ export class MapManager {
         this.lng = lng;
         this.zoom = zoom;
         this.py = null;
+        this.selectedMarkers = []
+        this.stopOps = false;
         this.markers = new Map();
         this.currentIcon = "loraGetwayIcon";
         this.instance = L.map('map', { zoomControl: true }).setView([lat, lng], zoom);
@@ -27,7 +30,8 @@ export class MapManager {
     }
 
     addMarker(lat, lng, label, id) {
-      id = id || this._genId();     
+      id = id || this._genId();
+      if (this.stopOps) return;  
       // Show info box to enter details
       let deviceType = "";
       switch(this.currentIcon) {
@@ -84,6 +88,13 @@ export class MapManager {
     });
     markerInstance.on('click', () => {
       if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
+      if (this.stopOps && this.observer.getCurrentOperation() === "drawline") {
+        this.selectedMarkers.push(id);
+        if (this.selectedMarkers.length === 2) {
+            mark1 = this.markers[this.selectedMarkers[0]]
+            mark2 = this.markers[this.selectedMarkers[1]]
+        }
+      }
     });
   
     this.markers.set(id,mMarker);
@@ -128,5 +139,26 @@ export class MapManager {
 
     setNewIcon(newIcon) {
         this.currentIcon = newIcon;
+    }
+
+    attachObserver(observer) {
+      this.observer = observer;
+    }
+
+    stopOperations() {
+      // stop all dragin operations on markers
+      this.stopOps = true
+      this.instance.eachLayer(layer => {
+      if (layer instanceof L.Marker && layer.dragging) {
+        layer.dragging.disable();
+      }});
+    }
+
+    resumeOperations() {
+      this.stopOps = false
+       this.instance.eachLayer(layer => {
+      if (layer instanceof L.Marker && layer.dragging) {
+        layer.dragging.enable();
+      }});
     }
 }
