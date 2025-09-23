@@ -5,9 +5,9 @@ class pyJsBridge(QObject):
         pass
         super().__init__()
         
-    @pyqtSlot(str, float, float)
-    def onMarkerAdded(self, id , lat, lng):
-        print(f"Marker added: {id} at {lat}, {lng}")
+    @pyqtSlot(str, float, float,str, int, int, bool, str)
+    def onMarkerAdded(self, id , lat, lng, name, txpower, antgain,active, notes):
+        print(f"Marker added: {id} at {lat}, {lng} , txpower: {txpower}, antgain: {antgain}, name: {name}, active: {active}, notes: {notes}")
     
     @pyqtSlot(float, float, str)
     def onMapClicked(self, lat, lng, id):

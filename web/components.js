@@ -121,29 +121,62 @@ export class InfoBox {
     const STYLE_ID = "ibx-styles";
     if (!document.getElementById(STYLE_ID)) {
       const css = `
-      .ibx-overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);display:grid;place-items:center;opacity:0;transition:opacity .15s ease;z-index:9999}
-      .ibx-overlay.ibx-open{opacity:1}
-      .ibx-root{background:#0b1327;border:1px solid #1f2937;color:#e2e8f0;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);width:min(520px,92vw);max-width:520px;opacity:0;transform:translateY(8px);transition:opacity .15s ease,transform .15s ease}
-      .ibx-overlay.ibx-open .ibx-root{opacity:1;transform:translateY(0)}
-      .ibx-inline{opacity:0;transform:translateY(8px);transition:opacity .15s ease,transform .15s ease}
-      .ibx-inline.ibx-inline-open{opacity:1;transform:translateY(0)}
-      .ibx-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1f2937}
-      .ibx-title{font-weight:700}
-      .ibx-close{background:transparent;border:0;color:#94a3b8;cursor:pointer;border-radius:10px;width:36px;height:36px}
-      .ibx-close:hover{background:#0f172a;color:#e2e8f0}
-      .ibx-body{padding:14px 16px}
-      .ibx-row{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-      .ibx-row label{font-size:.9rem;color:#cbd5e1}
-      .ibx-input, .ibx-select, .ibx-textarea{background:#0a1223;border:1px solid #1f2937;color:#e5e7eb;border-radius:10px;padding:10px 12px;outline:none}
-      .ibx-input:focus, .ibx-select:focus, .ibx-textarea:focus{border-color:#0ea5b7;box-shadow:0 0 0 2px rgba(34,211,238,.2)}
-      .ibx-checkbox{display:flex;align-items:center;gap:10px}
-      .ibx-error{min-height:1em;color:#fca5a5;font-size:.85rem}
-      .ibx-ftr{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #1f2937;padding:12px 16px}
-      .ibx-btn{border:1px solid #1f2937;background:#0b1327;color:#cbd5e1;border-radius:10px;padding:9px 14px;cursor:pointer}
-      .ibx-btn:hover{background:#0f172a;color:#e2e8f0}
-      .ibx-btn.primary{border-color:#0e7490;color:#22d3ee}
-      .ibx-row.ibx-has-error .ibx-input, .ibx-row.ibx-has-error .ibx-select, .ibx-row.ibx-has-error .ibx-textarea{border-color:#ef4444}
-      `;
+                .ibx-overlay{position:fixed;inset:0;background:rgba(2,6,23,.55);display:grid;place-items:center;opacity:0;transition:opacity .15s ease;z-index:9999}
+                .ibx-overlay.ibx-open{opacity:1}
+
+                /* Responsive sizing with clamp() + viewport units */
+                .ibx-root{
+                  /* CSS vars so you can override from JS if needed */
+                  --ibx-w-min: 300px;
+                  --ibx-w-ideal: 92vw;
+                  --ibx-w-max: 680px;
+                  --ibx-h-max: 85vh;
+
+                  background:#0b1327;border:1px solid #1f2937;color:#e2e8f0;
+                  border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.35);
+                  width: clamp(var(--ibx-w-min), var(--ibx-w-ideal), var(--ibx-w-max));
+                  max-height: var(--ibx-h-max);
+
+                  /* Make header/body/footer stack and allow body to scroll */
+                  display:flex;flex-direction:column;
+                  opacity:0;transform:translateY(8px);
+                  transition:opacity .15s ease,transform .15s ease;
+                }
+                .ibx-overlay.ibx-open .ibx-root{opacity:1;transform:translateY(0)}
+
+                .ibx-inline{opacity:0;transform:translateY(8px);transition:opacity .15s ease,transform .15s ease}
+                .ibx-inline.ibx-inline-open{opacity:1;transform:translateY(0)}
+
+                .ibx-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1f2937;flex-shrink:0}
+                .ibx-title{font-weight:700}
+                .ibx-close{background:transparent;border:0;color:#94a3b8;cursor:pointer;border-radius:10px;width:36px;height:36px}
+                .ibx-close:hover{background:#0f172a;color:#e2e8f0}
+
+                .ibx-body{padding:14px 16px;flex:1 1 auto;min-height:0;overflow:auto} /* critical for short screens */
+
+                .ibx-row{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+                .ibx-row label{font-size:.9rem;color:#cbd5e1}
+                .ibx-input,.ibx-select,.ibx-textarea{background:#0a1223;border:1px solid #1f2937;color:#e5e7eb;border-radius:10px;padding:10px 12px;outline:none}
+                .ibx-input:focus,.ibx-select:focus,.ibx-textarea:focus{border-color:#0ea5b7;box-shadow:0 0 0 2px rgba(34,211,238,.2)}
+                .ibx-checkbox{display:flex;align-items:center;gap:10px}
+                .ibx-error{min-height:1em;color:#fca5a5;font-size:.85rem}
+
+                .ibx-ftr{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #1f2937;padding:12px 16px;flex-shrink:0}
+                .ibx-btn{border:1px solid #1f2937;background:#0b1327;color:#cbd5e1;border-radius:10px;padding:9px 14px;cursor:pointer}
+                .ibx-btn:hover{background:#0f172a;color:#e2e8f0}
+                .ibx-btn.primary{border-color:#0e7490;color:#22d3ee}
+                .ibx-row.ibx-has-error .ibx-input,.ibx-row.ibx-has-error .ibx-select,.ibx-row.ibx-has-error .ibx-textarea{border-color:#ef4444}
+
+                /* Small screens: go edge-to-edge and remove rounding */
+                @media (max-width: 480px){
+                  .ibx-root{
+                    --ibx-w-min: 100vw; --ibx-w-ideal: 100vw; --ibx-w-max: 100vw;
+                    --ibx-h-max: 100vh;
+                    border-radius:0;
+                  }
+                  .ibx-body{padding:12px}
+                  .ibx-hdr,.ibx-ftr{padding:12px}
+                }`;
       const style = document.createElement("style");
       style.id = STYLE_ID;
       style.textContent = css;

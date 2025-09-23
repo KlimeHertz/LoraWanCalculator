@@ -66,6 +66,17 @@ export class mapMarker {
       return this.isSelected;
     }
 
+    getInstance() {
+      return this.instance;
+    }
+
+    updateMarkerData(powerTx, antennaGain, name, active){
+      this.powerTx = powerTx;
+      this.antennaGain = antennaGain;
+      this.name = name;
+      this.active = active;
+    }
+
     getId() {
       return this.id;
     }

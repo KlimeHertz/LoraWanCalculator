@@ -48,6 +48,7 @@ export class MapManager {
       title: "Add Sensor",
       submitText: "Save",
       fields: [
+        { name : "id", label : "ID", type: "text", required: true, value: id, editable: false },
         { name: "name", label: "Name", required: true, placeholder: "e.g., Gateway A" },
         { name: "type", label: "Type", type: "text", required: true, value: deviceType, editable: false },
         { name: "lat", label: "Latitude", type: "number", step: "any", required: true, value: lat, editable: false,
@@ -56,12 +57,15 @@ export class MapManager {
         { name: "lng", label: "Longitude", type: "number", step: "any", required: true, value: lng, editable: false,
           validate: (v) => (v < -180 || v > 180) ? "Longitude must be between -180 and 180" : undefined
         },
+        { name : "transmissionPower", label : "Transmission Power (dBm)", required: true, type: "number", placeholder: "e.g., 14" },
+        { name : "antennaGain", label : "Antenna Gain (dBi)", required: true, type: "number", placeholder: "e.g., 2" },
         { name: "notes", label: "Notes", type: "textarea", rows: 3, placeholder: "Optional notes" },
-        { name: "active", label: "Active?", type: "checkbox", value: true }
+        { name: "active", label: "Active?", type: "checkbox", value: true }        
       ],
       onSubmit: async (values) => {
         console.log("Submitted:", values);
-        // e.g., send to backend or to PyQt via QWebChannel
+        this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active);
+        this.py?.onMarkerAdded(id, lat, lng, values.name, values.transmissionPower, values.antennaGain, values.active,values.notes);
       },
       onCancel: () => {
         // delete the marker if cancelled
@@ -82,13 +86,13 @@ export class MapManager {
       if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
     });
   
-    this.markers.set(id,markerInstance);
-    if (this.py?.onMarkerAdded) this.py.onMarkerAdded(id, lat, lng);
+    this.markers.set(id,mMarker);
+    //if (this.py?.onMarkerAdded) this.py.onMarkerAdded(id, lat, lng);
     return id;
     }
 
     removeMarker(id) {
-      const markerInstance = this.markers.get(id);
+      const markerInstance = this.markers.get(id).getInstance();
       if (!markerInstance) return false;
       this.instance.removeLayer(markerInstance);
       this.markers.delete(id);
@@ -97,7 +101,8 @@ export class MapManager {
     }
 
     clearMarkers() {
-      for (const [id, markerInstance] of this.markers.entries()) {
+      for (const [id, marker] of this.markers.entries()) {
+        markerInstance=marker.getInstance();
         this.instance.removeLayer(markerInstance);
         if (this.py && this.py.onMarkerRemoved) this.py.onMarkerRemoved(id);
       }
@@ -106,7 +111,8 @@ export class MapManager {
 
     getAllMarkerCoords() {
       const out = {};
-      for (const [id, markerInstance] of this.markers.entries()) {
+      for (const [id, marker] of this.markers.entries()) {
+        markerInstance=marker.getInstance();
         const p = markerInstance.getLatLng();
         out[id] = { lat: p.lat, lng: p.lng };
       }
