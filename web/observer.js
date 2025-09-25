@@ -18,6 +18,10 @@ export class globalObserver {
         }
     }
 
+    getObserved(id){
+        return this.observed[id]
+    }
+
     clearAllObserved() {
         this.observed.clear();
     }
@@ -27,6 +31,7 @@ export class globalObserver {
     }
 
     navBarDrawLineTriggered() {
+        this.observed['upperNavBar'].notify("Click on two devices to draw a line between them.");
         this.currentOperation = "drawline";
         this.observed['upperNavBar'].disableAllExceptActive();
         this.observed['mapManager'].stopOperations()

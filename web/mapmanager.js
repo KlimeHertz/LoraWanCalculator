@@ -9,6 +9,7 @@ export class MapManager {
         this.zoom = zoom;
         this.py = null;
         this.selectedMarkers = []
+        this.lines = new Map
         this.stopOps = false;
         this.markers = new Map();
         this.currentIcon = "loraGetwayIcon";
@@ -25,12 +26,12 @@ export class MapManager {
       return this.py;
     }
 
-    _genId() { 
-      return 'm_' + Math.random().toString(36).slice(2, 9); 
+    _genId(type) { 
+      return `${type}_` + Math.random().toString(36).slice(2, 9); 
     }
 
     addMarker(lat, lng, label, id) {
-      id = id || this._genId();
+      id = id || this._genId("marker");
       if (this.stopOps) return;  
       // Show info box to enter details
       let deviceType = "";
@@ -80,25 +81,55 @@ export class MapManager {
 
     const mMarker = new mapMarker(lat, lng, label, id, this.currentIcon, this.instance);
     let markerInstance=mMarker.addToMap();
+    this.markers.set(id,mMarker);
     if (label) markerInstance.bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
   
     markerInstance.on('dragend', (e) => {
       const p = e.target.getLatLng();
+      let dragedMarker = this.markers.get(id)
       if (this.py?.onMarkerDragged) this.py.onMarkerDragged(id, p.lat, p.lng);
+      dragedMarker.setLat(p.lat);
+      dragedMarker.setLng(p.lng);
+
+      for (let line of this.lines.values() ){
+        let marks = line.getMarkers()
+        this.py.printMessage(`iterating mark1 ${marks[0].getId()} , mark2 ${marks[1].getId()}`)
+        this.py.printMessage(`looking for instance ${id}`)
+        if (marks[0].getId() == id){
+          this.py.printMessage('got match mark0')
+          line.redrawLine(dragedMarker,marks[1])
+        }
+        else if (marks[1].getId() == id){
+          this.py.printMessage('got match mark1')
+          line.redrawLine(marks[0],dragedMarker)
+        }
+      }
     });
+
     markerInstance.on('click', () => {
       if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
       if (this.stopOps && this.observer.getCurrentOperation() === "drawline") {
         this.selectedMarkers.push(id);
         if (this.selectedMarkers.length === 2) {
-            mark1 = this.markers[this.selectedMarkers[0]]
-            mark2 = this.markers[this.selectedMarkers[1]]
+            const mark1 = this.markers.get(this.selectedMarkers[0])
+            const mark2 = this.markers.get(this.selectedMarkers[1])
+            if ((mark1.getType()=="loraGetwayIcon" || mark2.getType()=="loraGetwayIcon") && (mark1.getType() != mark2.getType())){
+              this.observer.getObserved("upperNavBar").notify("drawing the line")
+              let line = new LineDrawer(mark1,mark2,this.instance)
+              const idLine = this._genId("line");
+              this.lines.set(idLine,line)
+              line.draw()
+            }
+            else {
+              this.py.printMessage("wrong selection")
+              this.observer.getObserved("upperNavBar").notify("wrong selection")
+            }
+            this.selectedMarkers = []
+            this.observer.navBarDrawLineEnded()
+            this.observer.getObserved("upperNavBar").clearActive()
         }
       }
     });
-  
-    this.markers.set(id,mMarker);
-    //if (this.py?.onMarkerAdded) this.py.onMarkerAdded(id, lat, lng);
     return id;
     }
 

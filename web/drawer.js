@@ -2,17 +2,28 @@
 //to draw a line you need to select two points while selecting the line option in the nav bar
 
 export class LineDrawer {
-    constructor(point1, point2, mapLayer) {
-        this.point1 = point1;
-        this.point2 = point2;
+    constructor(marker1, marker2, mapLayer) {
+        this.marker1 = marker1
+        this.marker2 = marker2
+        this.point1 = [this.marker1.getLat(),this.marker1.getLong()]
+        this.point2 = [this.marker2.getLat(),this.marker2.getLong()];
         this.mapLayer = mapLayer;    
         this.instance = null;
-        this.points = this.pointsBetween(point1, point2, 10);
+        this.points = this._pointsBetween(this.point1, this.point2, 10);
+    }
+
+    getMarkers(){
+        return [this.marker1,this.marker2]
     }
     
     draw() {
         this.instance = L.polyline([this.point1, this.point2], {color: 'red'}).addTo(this.mapLayer);
         return this.instance;
+    }
+
+    redrawLine(mark1,mark2){
+        this.instance.remove()
+        this.instance = L.polyline([[mark1.getLat(),mark1.getLong()], [mark2.getLat(),mark2.getLong()]], {color: 'red'}).addTo(this.mapLayer);
     }
 
     remove() {
@@ -22,7 +33,7 @@ export class LineDrawer {
         }
     }
 
-    pointsBetween(a, b, numPoints=10) {
+    _pointsBetween(a, b, numPoints=10) {
         const toPair = (p) => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng ?? p.lon)];
         const [lat1, lng1] = toPair(a);
         const [lat2, lng2] = toPair(b);

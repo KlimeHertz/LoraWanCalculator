@@ -62,6 +62,14 @@ export class mapMarker {
         return this.instance;
     }
 
+    setLat(lat){
+      this.lat = lat
+    }
+
+    setLng(long){
+      this.lng = long
+    }
+
     getIsSelected() {
       return this.isSelected;
     }
@@ -87,5 +95,9 @@ export class mapMarker {
 
     getLong(){
       return this.lng
+    }
+
+    getType(){
+      return this.type;
     }
 }

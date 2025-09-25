@@ -50,8 +50,7 @@ window.addEventListener('upperbar:action', (e) => {
   const id = e.detail.id;
 
   switch(action) {
-    case 'drawline':
-      nav.notify("Click on two devices to draw a line between them.");
+    case 'drawline':      
       observer.navBarDrawLineTriggered();
       break;
     case 'editdevice':
