@@ -93,14 +93,10 @@ export class MapManager {
 
       for (let line of this.lines.values() ){
         let marks = line.getMarkers()
-        this.py.printMessage(`iterating mark1 ${marks[0].getId()} , mark2 ${marks[1].getId()}`)
-        this.py.printMessage(`looking for instance ${id}`)
         if (marks[0].getId() == id){
-          this.py.printMessage('got match mark0')
           line.redrawLine(dragedMarker,marks[1])
         }
         else if (marks[1].getId() == id){
-          this.py.printMessage('got match mark1')
           line.redrawLine(marks[0],dragedMarker)
         }
       }
@@ -108,9 +104,19 @@ export class MapManager {
 
     markerInstance.on('click', () => {
       if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
-      if (this.stopOps && this.observer.getCurrentOperation() === "drawline") {
+     switch (this.observer.getCurrentOperation()) {
+        case "drawline":
         this.selectedMarkers.push(id);
         if (this.selectedMarkers.length === 2) {
+           for(const line of this.lines.values()){
+            const lineMarkers = line.getMarkers()
+            if ((lineMarkers[0].getId() == this.selectedMarkers[0] || lineMarkers[0].getId() == this.selectedMarkers[1]) && (lineMarkers[1].getId() == this.selectedMarkers[0] || lineMarkers[1].getId() == this.selectedMarkers[1])){
+              this.py.printMessage("Line already exists between selected points.")
+              this.selectedMarkers = []
+              this.observer.navBarDrawLineEnded()
+              return
+            }
+           }
             const mark1 = this.markers.get(this.selectedMarkers[0])
             const mark2 = this.markers.get(this.selectedMarkers[1])
             if ((mark1.getType()=="loraGetwayIcon" || mark2.getType()=="loraGetwayIcon") && (mark1.getType() != mark2.getType())){
@@ -125,9 +131,11 @@ export class MapManager {
               this.observer.getObserved("upperNavBar").notify("wrong selection")
             }
             this.selectedMarkers = []
-            this.observer.navBarDrawLineEnded()
-            this.observer.getObserved("upperNavBar").clearActive()
+            this.observer.navBarDrawLineEnded()          
         }
+          break;
+        case "editdevice":
+          break;
       }
     });
     return id;
@@ -166,6 +174,14 @@ export class MapManager {
         const id = this.addMarker(e.latlng.lat, e.latlng.lng, '', null);
         if (this.py && this.py.onMapClick) this.py.onMapClick(e.latlng.lat, e.latlng.lng, id);
       });
+
+      window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        this.selectedMarkers = []
+        this.observer.navBarDrawLineEnded()
+      }
+    });
     }
 
     setNewIcon(newIcon) {
@@ -178,7 +194,6 @@ export class MapManager {
 
     stopOperations() {
       // stop all dragin operations on markers
-      this.stopOps = true
       this.instance.eachLayer(layer => {
       if (layer instanceof L.Marker && layer.dragging) {
         layer.dragging.disable();
@@ -186,7 +201,6 @@ export class MapManager {
     }
 
     resumeOperations() {
-      this.stopOps = false
        this.instance.eachLayer(layer => {
       if (layer instanceof L.Marker && layer.dragging) {
         layer.dragging.enable();

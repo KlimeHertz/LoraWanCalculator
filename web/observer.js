@@ -40,8 +40,21 @@ export class globalObserver {
 
     navBarDrawLineEnded(){
         this.currentOperation = null;
+        this.observed['upperNavBar'].clearActive()
         this.observed['upperNavBar'].enableAll();
         this.observed['mapManager'].resumeOperations()
         enableAllEdgeBar();
+    }
+
+    navBarEditDeviceTriggered(){
+        this.observed['upperNavBar'].notify("Select the device to edit.");
+        this.currentOperation = "editdevice";
+        this.observed['upperNavBar'].disableAllExceptActive();
+        this.observed['mapManager'].stopOperations()
+        disableAllEdgeBar();
+    }
+
+    navBarEditDeviceEnded(){
+
     }
 }

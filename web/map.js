@@ -54,7 +54,7 @@ window.addEventListener('upperbar:action', (e) => {
       observer.navBarDrawLineTriggered();
       break;
     case 'editdevice':
-      console.log("Edit Device clicked");
+      observer.navBarEditDeviceTriggered()
       break;
     case 'deletedevice':
       console.log("Delete Device clicked");
