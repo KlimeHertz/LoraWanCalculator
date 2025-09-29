@@ -78,15 +78,32 @@ export class mapMarker {
       return this.instance;
     }
 
-    updateMarkerData(powerTx, antennaGain, name, active){
+    updateMarkerData(powerTx, antennaGain, name, active, notes){
       this.powerTx = powerTx;
       this.antennaGain = antennaGain;
       this.name = name;
       this.active = active;
+      this.notes = notes;
+    }
+
+    getPowerTx(){
+      return this.powerTx;
+    }
+
+    getAntennaGain(){
+      return this.antennaGain;
+    }
+
+    getActive(){
+      return this.active;
     }
 
     getId() {
       return this.id;
+    }
+
+    getName() {
+      return this.name;
     }
     
     getLat(){
@@ -99,5 +116,9 @@ export class mapMarker {
 
     getType(){
       return this.type;
+    }
+
+    getNotes(){
+      return this.notes;
     }
 }

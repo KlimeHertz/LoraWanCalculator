@@ -1,6 +1,7 @@
 import { mapMarker } from './marker.js';
 import { InfoBox } from './components.js';
 import { LineDrawer } from './drawer.js';
+import { enumStates,enumActionNotification } from './observer.js';
 
 export class MapManager {
     constructor(lat, lng, zoom) {
@@ -32,7 +33,7 @@ export class MapManager {
 
     addMarker(lat, lng, label, id) {
       id = id || this._genId("marker");
-      if (this.stopOps) return;  
+      if (this.observer.getCurrentOperation() != null) return;  
       // Show info box to enter details
       let deviceType = "";
       switch(this.currentIcon) {
@@ -69,7 +70,7 @@ export class MapManager {
       ],
       onSubmit: async (values) => {
         console.log("Submitted:", values);
-        this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active);
+        this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active, values.notes);
         this.py?.onMarkerAdded(id, lat, lng, values.name, values.transmissionPower, values.antennaGain, values.active,values.notes);
       },
       onCancel: () => {
@@ -99,21 +100,84 @@ export class MapManager {
         else if (marks[1].getId() == id){
           line.redrawLine(marks[0],dragedMarker)
         }
+
+        if(marks[0].getId() == id || marks[1].getId() == id){
+          line.getInstance().on('click', (e) => {
+            const idLine = line.getId()
+                if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
+                  this.py.printMessage("line removed")
+                  this.instance.removeLayer(line.getInstance());
+                  this.lines.delete(idLine);
+                  this.observer.navBarActionEventEnded();
+                }                
+              });
+        }
       }
     });
 
     markerInstance.on('click', () => {
       if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
-     switch (this.observer.getCurrentOperation()) {
+      switch (this.observer.getCurrentOperation()) {
         case "drawline":
-        this.selectedMarkers.push(id);
+          this._processDrawLineEvent(id);
+          break;
+        case "editdevice":
+          this._processEditDeviceEvent(id);
+          break;
+        case "deletedevice":
+          this._processDeleteDeviceEvent(id);
+          break;
+        }
+      });
+      return id;
+    }
+
+    _processEditDeviceEvent(id){
+      const marker = this.markers.get(id);
+      const editInfoBox = new InfoBox({
+        title: "Edit Sensor",
+        submitText: "Save",
+        fields: [
+        { name : "id", label : "ID", type: "text", required: true, value: id, editable: false },
+        { name: "name", label: "Name", required: true, value: marker.getName() },
+        { name: "type", label: "Type", type: "text", required: true, value: marker.getType(), editable: false },
+        { name: "lat", label: "Latitude", type: "number", step: "any", required: true, value: marker.getLat(), editable: false,
+          validate: (v) => (v < -90 || v > 90) ? "Latitude must be between -90 and 90" : undefined
+        },
+        { name: "lng", label: "Longitude", type: "number", step: "any", required: true, value: marker.getLong(), editable: false,
+          validate: (v) => (v < -180 || v > 180) ? "Longitude must be between -180 and 180" : undefined
+        },
+        { name : "transmissionPower", label : "Transmission Power (dBm)", required: true, type: "number", placeholder: "e.g., 14", value: marker.getPowerTx() },
+        { name : "antennaGain", label : "Antenna Gain (dBi)", required: true, type: "number", placeholder: "e.g., 2", value : marker.getAntennaGain() },
+        { name: "notes", label: "Notes", type: "textarea", rows: 3, placeholder: "Optional notes", value: marker.getNotes() },
+        { name: "active", label: "Active?", type: "checkbox", value: marker.getActive() }        
+      ],
+        onSubmit: async (values) => {
+          console.log("Submitted:", values);
+          this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active, values.notes);
+          this.observer.navBarActionEventEnded()
+      },
+      onCancel: () => {        
+      }
+      }, this.py);
+      editInfoBox.show();
+      this.observer.navBarActionEventEnded()
+    }
+
+    _processDeleteDeviceEvent(id){
+      this.removeMarker(id)
+      this.observer.navBarActionEventEnded()
+    }
+
+    _processDrawLineEvent(id){
+      this.selectedMarkers.push(id);
         if (this.selectedMarkers.length === 2) {
            for(const line of this.lines.values()){
             const lineMarkers = line.getMarkers()
             if ((lineMarkers[0].getId() == this.selectedMarkers[0] || lineMarkers[0].getId() == this.selectedMarkers[1]) && (lineMarkers[1].getId() == this.selectedMarkers[0] || lineMarkers[1].getId() == this.selectedMarkers[1])){
               this.py.printMessage("Line already exists between selected points.")
               this.selectedMarkers = []
-              this.observer.navBarDrawLineEnded()
+              this.observer.navBarActionEventEnded()
               return
             }
            }
@@ -121,24 +185,30 @@ export class MapManager {
             const mark2 = this.markers.get(this.selectedMarkers[1])
             if ((mark1.getType()=="loraGetwayIcon" || mark2.getType()=="loraGetwayIcon") && (mark1.getType() != mark2.getType())){
               this.observer.getObserved("upperNavBar").notify("drawing the line")
-              let line = new LineDrawer(mark1,mark2,this.instance)
               const idLine = this._genId("line");
+              let line = new LineDrawer(idLine,mark1,mark2,this.instance)              
               this.lines.set(idLine,line)
               line.draw()
+
+              //add click event to the line to remove it
+              line.getInstance().on('click', (e) => {
+                this.py.printMessage("line clicked "+idLine)
+                if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
+                  this.py.printMessage("line removed")
+                  this.instance.removeLayer(line.getInstance());
+                  this.lines.delete(idLine);
+                  this.observer.navBarActionEventEnded();
+                }                
+                //if (this.py && this.py.onLineRemoved) this.py.onLineRemoved(idLine);
+              });
             }
             else {
               this.py.printMessage("wrong selection")
               this.observer.getObserved("upperNavBar").notify("wrong selection")
             }
             this.selectedMarkers = []
-            this.observer.navBarDrawLineEnded()          
+            this.observer.navBarActionEventEnded()          
         }
-          break;
-        case "editdevice":
-          break;
-      }
-    });
-    return id;
     }
 
     removeMarker(id) {
@@ -179,7 +249,7 @@ export class MapManager {
       if (e.key === "Escape") {
         e.preventDefault();
         this.selectedMarkers = []
-        this.observer.navBarDrawLineEnded()
+        this.observer.navBarActionEventEnded()
       }
     });
     }

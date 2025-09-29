@@ -1,5 +1,19 @@
 import { disableAllEdgeBar,enableAllEdgeBar } from './navbar.js';
 
+export const enumStates = Object.freeze({
+    drawLineState : 'drawline',
+    editDviceState : 'editdevice',
+    deleteDeviceState : 'deletedevice',
+    deleteLineState : 'deleteline'
+})
+
+export const enumActionNotification = Object.freeze({
+    drawLineState : 'Click on two devices to draw a line between them.',
+    editDviceState : 'Select the device to edit',
+    deleteDeviceState : 'Select the device to delete',
+    deleteLineState : 'Click on a line to delete it.'
+})
+
 export class globalObserver {
     constructor() {
         this.observed = {}
@@ -30,31 +44,19 @@ export class globalObserver {
         return this.currentOperation;
     }
 
-    navBarDrawLineTriggered() {
-        this.observed['upperNavBar'].notify("Click on two devices to draw a line between them.");
-        this.currentOperation = "drawline";
+    navBarActionEventTriggered(action,message){
+        this.observed['upperNavBar'].notify(message);
+        this.currentOperation = action;
         this.observed['upperNavBar'].disableAllExceptActive();
-        this.observed['mapManager'].stopOperations()
+         this.observed['mapManager'].stopOperations()
         disableAllEdgeBar();
     }
 
-    navBarDrawLineEnded(){
+    navBarActionEventEnded(){
         this.currentOperation = null;
         this.observed['upperNavBar'].clearActive()
         this.observed['upperNavBar'].enableAll();
         this.observed['mapManager'].resumeOperations()
         enableAllEdgeBar();
-    }
-
-    navBarEditDeviceTriggered(){
-        this.observed['upperNavBar'].notify("Select the device to edit.");
-        this.currentOperation = "editdevice";
-        this.observed['upperNavBar'].disableAllExceptActive();
-        this.observed['mapManager'].stopOperations()
-        disableAllEdgeBar();
-    }
-
-    navBarEditDeviceEnded(){
-
     }
 }

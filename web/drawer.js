@@ -2,7 +2,8 @@
 //to draw a line you need to select two points while selecting the line option in the nav bar
 
 export class LineDrawer {
-    constructor(marker1, marker2, mapLayer) {
+    constructor(id,marker1, marker2, mapLayer) {
+        this.id = id
         this.marker1 = marker1
         this.marker2 = marker2
         this.point1 = [this.marker1.getLat(),this.marker1.getLong()]
@@ -10,6 +11,14 @@ export class LineDrawer {
         this.mapLayer = mapLayer;    
         this.instance = null;
         this.points = this._pointsBetween(this.point1, this.point2, 10);
+    }
+
+    getInstance() {
+      return this.instance;
+    }
+
+    getId(){
+        return this.id;
     }
 
     getMarkers(){
