@@ -1,17 +1,23 @@
 import { disableAllEdgeBar,enableAllEdgeBar } from './navbar.js';
 
 export const enumStates = Object.freeze({
+    addMarkerState : 'addmarker',
     drawLineState : 'drawline',
     editDviceState : 'editdevice',
     deleteDeviceState : 'deletedevice',
-    deleteLineState : 'deleteline'
+    deleteLineState : 'deleteline',
+    duplicateDeviceState : 'duplicatedevice',
+    changeCoordinatesState : 'changecoord'
 })
 
 export const enumActionNotification = Object.freeze({
+    addMarkerState : 'Click on the map to add a new device.',
     drawLineState : 'Click on two devices to draw a line between them.',
     editDviceState : 'Select the device to edit',
     deleteDeviceState : 'Select the device to delete',
-    deleteLineState : 'Click on a line to delete it.'
+    deleteLineState : 'Click on a line to delete it.',
+    duplicateDeviceState : 'Select the device to duplicate',
+    changeCoordinatesState : 'Click on the map to change the view coordinates.'
 })
 
 export class globalObserver {

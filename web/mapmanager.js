@@ -16,10 +16,16 @@ export class MapManager {
         this.currentIcon = "loraGetwayIcon";
         this.instance = L.map('map', { zoomControl: true }).setView([lat, lng], zoom);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' })
-         .addTo(this.instance);
+         .addTo(this.instance);        
         
         new QWebChannel(qt.webChannelTransport, (channel) =>  {
             this.py = channel.objects.pyjs;
+        });
+
+        window.addEventListener('click', (e) => {
+          if (this.observer.getCurrentOperation()==enumStates.changeCoordinatesState){
+            this._changeViewCoordinates()
+          }
         });
     }
 
@@ -33,7 +39,7 @@ export class MapManager {
 
     addMarker(lat, lng, label, id) {
       id = id || this._genId("marker");
-      if (this.observer.getCurrentOperation() != null) return;  
+      if (this.observer.getCurrentOperation() != enumStates.addMarkerState) return;  
       // Show info box to enter details
       let deviceType = "";
       switch(this.currentIcon) {
@@ -72,6 +78,8 @@ export class MapManager {
         console.log("Submitted:", values);
         this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active, values.notes);
         this.py?.onMarkerAdded(id, lat, lng, values.name, values.transmissionPower, values.antennaGain, values.active,values.notes);
+        const label = 'name :' + values.name + ' / power:' + values.transmissionPower + ' dBm / gain:' + values.antennaGain + ' dBi';
+        if (label) this.markers.get(id).getInstance().bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
       },
       onCancel: () => {
         // delete the marker if cancelled
@@ -82,40 +90,49 @@ export class MapManager {
 
     const mMarker = new mapMarker(lat, lng, label, id, this.currentIcon, this.instance);
     let markerInstance=mMarker.addToMap();
-    this.markers.set(id,mMarker);
-    if (label) markerInstance.bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
+    this.markers.set(id,mMarker);    
+    this.observer.navBarActionEventEnded();
+    
+    this._attachMarkerDragEvent(markerInstance, id);
+    this._attachMarkerClickEvent(markerInstance, id);
   
-    markerInstance.on('dragend', (e) => {
-      const p = e.target.getLatLng();
-      let dragedMarker = this.markers.get(id)
-      if (this.py?.onMarkerDragged) this.py.onMarkerDragged(id, p.lat, p.lng);
-      dragedMarker.setLat(p.lat);
-      dragedMarker.setLng(p.lng);
+    return id;
+    }
 
-      for (let line of this.lines.values() ){
-        let marks = line.getMarkers()
-        if (marks[0].getId() == id){
-          line.redrawLine(dragedMarker,marks[1])
-        }
-        else if (marks[1].getId() == id){
-          line.redrawLine(marks[0],dragedMarker)
-        }
+    _attachMarkerDragEvent(markerInstance, id) {
+        markerInstance.on('dragend', (e) => {
+        const p = e.target.getLatLng();
+        let dragedMarker = this.markers.get(id)
+        if (this.py?.onMarkerDragged) this.py.onMarkerDragged(id, p.lat, p.lng);
+        dragedMarker.setLat(p.lat);
+        dragedMarker.setLng(p.lng);
 
-        if(marks[0].getId() == id || marks[1].getId() == id){
-          line.getInstance().on('click', (e) => {
-            const idLine = line.getId()
-                if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
-                  this.py.printMessage("line removed")
-                  this.instance.removeLayer(line.getInstance());
-                  this.lines.delete(idLine);
-                  this.observer.navBarActionEventEnded();
-                }                
-              });
-        }
-      }
-    });
+        for (let line of this.lines.values() ){
+          let marks = line.getMarkers()
+          if (marks[0].getId() == id){
+            line.redrawLine(dragedMarker,marks[1])
+          }
+          else if (marks[1].getId() == id){
+            line.redrawLine(marks[0],dragedMarker)
+          }
 
-    markerInstance.on('click', () => {
+          if(marks[0].getId() == id || marks[1].getId() == id){
+            line.getInstance().on('click', (e) => {
+              const idLine = line.getId()
+                  if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
+                    this.py.printMessage("line removed")
+                    this.instance.removeLayer(line.getInstance());
+                    this.lines.delete(idLine);
+                    this.observer.navBarActionEventEnded();
+                  }                
+                });
+          }
+        }
+      });
+    }
+
+    _attachMarkerClickEvent(markerInstance, id) {
+      markerInstance.on('click', () => {
       if (this.py?.onMarkerClicked) this.py.onMarkerClicked(id);
       switch (this.observer.getCurrentOperation()) {
         case "drawline":
@@ -127,15 +144,57 @@ export class MapManager {
         case "deletedevice":
           this._processDeleteDeviceEvent(id);
           break;
+        case "duplicatedevice":
+          this._processDuplicateDeviceEvent(id);
+          break;
         }
       });
-      return id;
+    }
+
+    _changeViewCoordinates() {
+      const editViewBox = new InfoBox({
+        title: "Change View Coordinates",
+        submitText: "Save",
+        fields: [
+        { name: "lat", label: "Latitude", type: "number", step: "any", required: true, editable: true,
+          validate: (v) => (v < -90 || v > 90) ? "Latitude must be between -90 and 90" : undefined
+        },
+        { name: "lng", label: "Longitude", type: "number", step: "any", required: true, editable: true,
+          validate: (v) => (v < -180 || v > 180) ? "Longitude must be between -180 and 180" : undefined
+        }     
+      ],
+        onSubmit: async (values) => {
+          this.instance.setView([values.lat, values.lng], 19);
+      },
+      onCancel: () => {        
+      }
+      }, this.py);
+      editViewBox.show();
+      this.observer.navBarActionEventEnded();
+    }
+
+    _processDuplicateDeviceEvent(id){
+      const oldMarker = this.markers.get(id);
+      const newId = this._genId("marker");
+      const offset = 0.0005; // ~50m offset
+      const newLat = oldMarker.getLat() + offset;
+      const newLng = oldMarker.getLong() + offset;
+
+      const newMarker = new mapMarker(newLat, newLng, oldMarker.getName() + "_Copy", newId, oldMarker.getType(), this.instance);
+      let markerInstance=newMarker.addToMap();
+      newMarker.updateMarkerData(oldMarker.getPowerTx(), oldMarker.getAntennaGain(), oldMarker.getName() + "_Copy", oldMarker.getActive(), oldMarker.getNotes());
+      this.markers.set(newId,newMarker);
+      const label = 'name :' + newMarker.getName() + ' / power:' + newMarker.getPowerTx() + 'dBm / gain:' + newMarker.getAntennaGain() + 'dBi';
+      if (label) newMarker.getInstance().bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
+      this._attachMarkerClickEvent(markerInstance, newId);
+      this._attachMarkerDragEvent(markerInstance, newId);
+      this.observer.navBarActionEventEnded()
     }
 
     _processEditDeviceEvent(id){
       const marker = this.markers.get(id);
       const editInfoBox = new InfoBox({
-        title: "Edit Sensor",
+        title: "Edit Device",
         submitText: "Save",
         fields: [
         { name : "id", label : "ID", type: "text", required: true, value: id, editable: false },
@@ -155,6 +214,8 @@ export class MapManager {
         onSubmit: async (values) => {
           console.log("Submitted:", values);
           this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active, values.notes);
+          const label = 'name :' + values.name + ' / power:' + values.transmissionPower + ' dBm / gain:' + values.antennaGain + ' dBi';
+          if (label) this.markers.get(id).getInstance().bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
           this.observer.navBarActionEventEnded()
       },
       onCancel: () => {        

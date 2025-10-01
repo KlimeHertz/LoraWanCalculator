@@ -7,6 +7,7 @@ from PyQt6.QtCore import Qt, QStringListModel, QUrl
 import sys
 from pathlib import Path
 from pyjsbridge import pyJsBridge
+from devicelistmodel import DeviceListModel
 
 class MainWindow(QWidget):
     def __init__(self):
@@ -63,9 +64,9 @@ class MainWindow(QWidget):
 
         # Set initial sizes / stretch
         hsplit.setStretchFactor(0, 1)  # left side
-        hsplit.setStretchFactor(1, 5)  # right side (web)
-        vsplitLeft.setStretchFactor(0, 1)  # list
-        vsplitLeft.setStretchFactor(1, 2)  # graphics
+        hsplit.setStretchFactor(1, 10)  # right side (web)
+        vsplitLeft.setStretchFactor(0, 6)  # list
+        vsplitLeft.setStretchFactor(1, 4)  # graphics
 
         mainTabLayout.addWidget(hsplit)
 

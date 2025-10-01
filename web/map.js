@@ -23,10 +23,10 @@ const nav = new NavBar({
         { id: 'editdevice',      label: 'Edit Device',      icon: icons.editdevice,      onClick: () => observer.navBarActionEventTriggered(enumStates.editDviceState,enumActionNotification.editDviceState)},
         { id: 'deletedevice',   label: 'Delete Device',   icon: icons.deletedevice,     onClick: () => observer.navBarActionEventTriggered(enumStates.deleteDeviceState,enumActionNotification.deleteDeviceState) },
         { id: 'linedelete', label: 'Delete Line', icon: icons.linedelete, onClick: () => observer.navBarActionEventTriggered(enumStates.deleteLineState,enumActionNotification.deleteLineState) },
-        { id: 'duplicatedevice', label: 'Duplicate Device', icon: icons.duplicatedevice, onClick: () => dispatchUpperNavBarEvent('duplicatedevice','duplicatedevice') },
-        { id: 'measure', label: 'Start Measurements', icon: icons.measure, onClick: () => dispatchUpperNavBarEvent('measure','measure') },
+        { id: 'duplicatedevice', label: 'Duplicate Device', icon: icons.duplicatedevice, onClick: () => observer.navBarActionEventTriggered(enumStates.duplicateDeviceState,enumActionNotification.duplicateDeviceState) },
+        { id: 'measure', label: 'Start Measurements', icon: icons.measure, onClick: () => observer.navBarActionEventTriggered(enumStates.changeCoordinatesState,enumActionNotification.changeCoordinatesState) },
         { id: 'showhidelab', label: 'Show/Hide Labels', icon: icons.showhidelab, onClick: () => dispatchUpperNavBarEvent('showhidelab','showhidelab') },
-        { id: 'gotocoordinates', label: 'Goto to Coordinates', icon: icons.gotocoordinates, onClick: () => dispatchUpperNavBarEvent('gotocoordinates','gotocoordinates') },
+        { id: 'gotocoordinates', label: 'Goto to Coordinates', icon: icons.gotocoordinates, onClick: () => observer.navBarActionEventTriggered(enumStates.changeCoordinatesState,enumActionNotification.changeCoordinatesState) },
       ],
       activeId: ''
 });

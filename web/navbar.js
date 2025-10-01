@@ -1,3 +1,5 @@
+import { enumStates,enumActionNotification } from './observer.js';
+
 export class SideNavBar {
   constructor(options = {}, observer) {
     this.observer = observer;
@@ -71,6 +73,7 @@ export class SideNavBar {
     this.bar.addEventListener('click', (e) => {
       const btn = e.target.closest('.edgebar-btn');
       if (!btn) return;
+      this.observer.navBarActionEventTriggered(enumStates.addMarkerState,enumActionNotification.addMarkerState);
       const action = btn.dataset.action;
       const id = btn.dataset.itemId;
       const event = new CustomEvent('edgebar:action', { detail: { action, id }, bubbles: true });
