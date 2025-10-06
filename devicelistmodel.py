@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QListView
-from PyQt6.QtGui import QStandardItemModel, QStandardItem, QIcon
+from PyQt6.QtGui import QStandardItemModel, QIcon
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import QListView, QAbstractItemView
 from customtreeitem import CustomTreeItem
@@ -29,6 +29,7 @@ class DeviceListModel:
         self.view.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.view.setIconSize(icon_size)
+        self.rootItem = None
         
     @staticmethod
     def _toIcon(iconpath):
@@ -38,8 +39,33 @@ class DeviceListModel:
     
     def setIconSize(self, w: int, h: int):
         self.view.setIconSize(QSize(w, h))
+
+    def addItemUnderLevel(self, path: str, text = None, data = None, iconpath = None):
+        """
+        path : str with levels separated by '/',
+        e.g., "Devices/Gateways"
+        """
+        levelPath = path.split('/')
+        parent = self.model.invisibleRootItem()
+        for lvl in levelPath:
+            found = False
+            for i in range(parent.rowCount()):
+                child = parent.child(i)
+                if child.text() == lvl:
+                    parent = child
+                    found = True
+                    break
+            if not found:
+                return None  # Level path not found
+
+        newId = f"{parent.id}-{parent.rowCount()+1}"
+        print("Adding item under:", parent.text(), "with new ID:", newId)
+        icon = self._toIcon(iconpath)
+        newItem = CustomTreeItem(newId, parent.level + 1, text, data, icon)
+        parent.appendRow(newItem)
+        return newItem
                 
-    def loadLevels(self, levels: dict):
+    def loadLevels(self, levels):
         """
         levels: dict of level name to icon (QIcon or file path)
         {
@@ -54,20 +80,26 @@ class DeviceListModel:
                 }                
                 ...
         """
-        self.model.clear()
-        root = CustomTreeItem(0, 0, "Root")
-        self.model.appendRow(root)
-        
+        self.model.clear() 
+                
+        lvl0Count = 1
         for categorie, types in levels.items():
-            catItem = root.addChild(categorie, '', '')
-            for type, items in types.items():
-                typeItem = catItem.addChild(type, '', '')
+            lvl1Count = 1
+            id0 = f"0-{lvl0Count}"
+            catItem = CustomTreeItem(id0, 0, categorie, '', '')
+            self.model.invisibleRootItem().appendRow(catItem)            
+            lvl0Count += 1
+            for _type, items in types.items():
+                lvl2Count = 1
+                id1 = f"{id0}-{lvl1Count}"
+                typeItem = catItem.addChild(id1, _type, '', '')
+                lvl1Count += 1
                 for it in items:
+                    id2 = f"{id1}-{lvl2Count}"
                     text, iconp, data = it
                     icon = self._toIcon(iconp)
-                    typeItem.addChild(text, data, icon)
-                                        
-        self.view.expandAll()
+                    typeItem.addChild(id2, text, data, icon)
+                    lvl2Count += 1
 
     def clear(self):
         self.model.clear()

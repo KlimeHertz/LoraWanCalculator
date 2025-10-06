@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import (QWidget, QTabWidget, QVBoxLayout, QSplitter,
-    QListView, QGraphicsView, QGraphicsScene, QTextEdit
+    QTreeView, QGraphicsView, QGraphicsScene, QTextEdit
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebChannel import QWebChannel
@@ -29,10 +29,29 @@ class MainWindow(QWidget):
         vsplitLeft = QSplitter(Qt.Orientation.Vertical, hsplit)
 
         # List view (top)
-        self.devicesView = QListView(vsplitLeft)
-        model = QStringListModel(["Item A", "Item B", "Item C", "Item D"])
-        self.devicesView.setModel(model)
-        self.devicesView.setEditTriggers(QListView.EditTrigger.NoEditTriggers)
+        self.devicesView = QTreeView(vsplitLeft)
+        #model = QStringListModel(["Item A", "Item B", "Item C", "Item D"])
+        self.model = DeviceListModel(self.devicesView)
+        self.model.loadLevels({
+            "Devices": {
+                "Gateways": {
+                    ("Gateway 1", "web/images/loragateway.png", 1),
+                    ("Gateway 2", "web/images/loragateway.png", 2),
+                },
+                "Temp Sensors": {
+                    ("Sensor 1", "web/images/loratemp.png", 101),
+                    ("Sensor 2", "web/images/loratemp.png", 102),
+                    ("Sensor 3", "web/images/loratemp.png", 103),
+                },
+                "Humidity Sensors": {
+                    ("Humidity 1", "web/images/lorawaterlvl.png", 201),
+                    ("Humidity 2", "web/images/lorawaterlvl.png", 202),
+                }
+            },
+            "Lines": {}
+        })
+        self.devicesView.setEditTriggers(QTreeView.EditTrigger.NoEditTriggers)
+        self.model.addItemUnderLevel("Devices/Temp Sensors", "Gateway 3", 3, "web/images/loragateway.png")
 
         # Graphics view (bottom)
         self.trainView = QGraphicsView(vsplitLeft)

@@ -2,8 +2,8 @@ from PyQt6.QtGui import QStandardItem
 from PyQt6.QtCore import Qt
 
 class CustomTreeItem(QStandardItem):
-    
-    def __init__(self, id, level , text: str, data = None, icon = None):
+
+    def __init__(self, id:int, level:int , text: str, data = None, icon = None):
         super().__init__(text)
         self.id = id
         self.level = level
@@ -15,13 +15,16 @@ class CustomTreeItem(QStandardItem):
             self.setData(data, Qt.ItemDataRole.UserRole)
         if icon:
             self.setIcon(icon)
-        
-    def addChild(self, text: str, data = None, icon = None):
+
+    def addChild(self, id:str, text: str, data = None, icon = None):
         childLvl = self.level + 1
-        child = CustomTreeItem(childLvl, text, data, icon)
+        child = CustomTreeItem(id, childLvl, text, data, icon)
         self.childrens[child.id] = child
         self.appendRow(child)
         return child
+    
+    def getId(self):
+        return self.id
     
     def removeChild(self, childId: str):
         if childId in self.childrens:
