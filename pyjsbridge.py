@@ -1,9 +1,10 @@
-from PyQt6.QtCore import QObject, pyqtSlot
+from PyQt6.QtCore import QObject, pyqtSlot, pyqtSignal
 
 class pyJsBridge(QObject):
+    saveTriggered = pyqtSignal()
+    
     def __init__(self):
-        pass
-        super().__init__()
+        super().__init__()        
         
     @pyqtSlot(str, float, float,str, int, int, bool, str)
     def onMarkerAdded(self, id , lat, lng, name, txpower, antgain,active, notes):
@@ -28,3 +29,9 @@ class pyJsBridge(QObject):
     @pyqtSlot(str)
     def printMessage(self, msg):
         print(f"Message from JS: {msg}")
+        
+    @pyqtSlot('QVariant')
+    def onSaveMapData(self, data):
+        print(f"Map data to save: {data}")
+        self.saveTriggered.emit()
+        

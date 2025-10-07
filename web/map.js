@@ -44,8 +44,9 @@ window.addEventListener('edgebar:action', (e) => {
 // event to connect two points with a line
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey;
-  if (mod && (e.key === 'E' || e.key === 'e')) {
-
+  if (mod && (e.key === 'S' || e.key === 's')) {
+    e.preventDefault();
+    observer.triggerSaveEvent();
   }
 });
 

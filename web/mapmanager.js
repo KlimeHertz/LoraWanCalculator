@@ -337,4 +337,36 @@ export class MapManager {
         layer.dragging.enable();
       }});
     }
+
+    saveToLocalStorage() {
+    /* {
+      markers: [ {id, lat, lng, name, powerTx, antennaGain, active, notes, type}, ... ],
+      lines: [ {id, marker1Id, marker2Id}, ... ]
+    } */
+    const data = { markers: [], lines: [] };
+    for (const [id, marker] of this.markers.entries()) {
+      data.markers.push({
+        id,
+        lat: marker.getLat(),
+        lng: marker.getLong(),
+        name: marker.getName(),
+        powerTx: marker.getPowerTx(),
+        antennaGain: marker.getAntennaGain(),
+        active: marker.getActive(),
+        notes: marker.getNotes(),
+        type: marker.getType()
+      });
+    }
+
+    for (const [id, line] of this.lines.entries()) {
+      const marks = line.getMarkers();
+      data.lines.push({
+        id,
+        marker1Id: marks[0].getId(),
+        marker2Id: marks[1].getId()
+      });
+    }
+
+    this.py?.onSaveMapData(data);
+    }
 }

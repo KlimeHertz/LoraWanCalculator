@@ -50,6 +50,12 @@ export class globalObserver {
         return this.currentOperation;
     }
 
+    triggerSaveEvent(){
+        this.observed['mapManager'].saveToLocalStorage();
+        this.observed['upperNavBar'].notify('Saving !');
+        setTimeout(() => this.observed['upperNavBar'].clearMessages(), 500);
+    }
+
     navBarActionEventTriggered(action,message){
         this.observed['upperNavBar'].notify(message);
         this.currentOperation = action;

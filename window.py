@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import (QWidget, QTabWidget, QVBoxLayout, QSplitter,
-    QTreeView, QGraphicsView, QGraphicsScene, QTextEdit
+    QTreeView, QGraphicsView, QGraphicsScene, QTextEdit, QMessageBox
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebChannel import QWebChannel
@@ -70,6 +70,8 @@ class MainWindow(QWidget):
         webChannel.registerObject("pyjs", self.jsBridge )
         self.mapView.page().setWebChannel(webChannel)
         
+        self.jsBridge.saveTriggered.connect(self.onSaveTriggered)
+        
         # Load a web page form local file
         self.mapView.settings().setAttribute(
             self.mapView.settings().WebAttribute.LocalContentCanAccessFileUrls, True)
@@ -105,4 +107,7 @@ class MainWindow(QWidget):
         mainLayout = QVBoxLayout(self)
         mainLayout.addWidget(tabs)
         self.setLayout(mainLayout)
+        
+    def onSaveTriggered(self):
+        pass
         
