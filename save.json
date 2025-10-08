@@ -1,12 +1,18 @@
 {
-    "lines": [],
+    "lines": [
+        {
+            "id": "line_oi0cqmr",
+            "marker1Id": "marker_1ji6lxy",
+            "marker2Id": "marker_voxw693"
+        }
+    ],
     "markers": [
         {
             "active": false,
             "antennaGain": 3,
             "id": "marker_1ji6lxy",
-            "lat": 33.58497738294472,
-            "lng": -7.626571655273438,
+            "lat": 33.68663907326093,
+            "lng": -7.386245727539063,
             "name": "d",
             "notes": "",
             "powerTx": 3,

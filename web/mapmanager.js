@@ -151,6 +151,16 @@ export class MapManager {
       });
     }
 
+    _attachLineClickEvent(lineInstance, id) {
+      this.py.printMessage("line clicked "+id)
+      if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
+        this.instance.removeLayer(lineInstance);
+        this.lines.delete(id);
+        this.observer.navBarActionEventEnded();
+      }
+      //if (this.py && this.py.onLineRemoved) this.py.onLineRemoved(idLine);  
+    }
+
     _changeViewCoordinates() {
       const editViewBox = new InfoBox({
         title: "Change View Coordinates",
@@ -252,16 +262,7 @@ export class MapManager {
               line.draw()
 
               //add click event to the line to remove it
-              line.getInstance().on('click', (e) => {
-                this.py.printMessage("line clicked "+idLine)
-                if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
-                  this.py.printMessage("line removed")
-                  this.instance.removeLayer(line.getInstance());
-                  this.lines.delete(idLine);
-                  this.observer.navBarActionEventEnded();
-                }                
-                //if (this.py && this.py.onLineRemoved) this.py.onLineRemoved(idLine);
-              });
+              this._attachLineClickEvent(line.getInstance());                
             }
             else {
               this.py.printMessage("wrong selection")
@@ -370,40 +371,49 @@ export class MapManager {
     this.py?.onSaveMapData(data);
     }
   
-    loadFromLocalStorage()
-    {
+    async loadFromLocalStorage() {
       this.clearMarkers();
-      this.lines.clear();   
+      this.lines.clear();
+
       if (this.py && this.py.loadMapData) {
-        let jsonData = this.py.loadMapData();
-          if (!jsonData) return;
+        // json promise
+        const dataReady = new Promise(async (resolve) => {
+          let data = await this.py.loadMapData()
+          resolve(data);
+        });
+
+        dataReady.then((jsonData) => {
           try {
-            const data = typeof jsonData === "string" ? JSON.parse(jsonData) : jsonData;
             // Load markers
-            if (Array.isArray(data.markers)) {
-              for (const m of data.markers) {
-                this.py.printMessage("Loading marker: " + m.lat + "," + m.lng);
-                const id = this.addMarker(m.lat, m.lng, '', m.id);
-                const marker = this.markers.get(id);
-                marker.updateMarkerData(m.powerTx, m.antennaGain, m.name, m.active, m.notes);
-                marker.setType(m.type);
-              }
+            if (Array.isArray(jsonData.markers)) {
+            for (const m of jsonData.markers) {
+              const mMarker = new mapMarker(m.lat, m.lng, m.name, m.id, m.type, this.instance);
+              const markInst = mMarker.addToMap();
+              this.markers.set(m.id, mMarker);
+              mMarker.updateMarkerData(m.powerTx, m.antennaGain, m.name, m.active, m.notes);
+              this._attachMarkerDragEvent(markInst, m.id);
+              this._attachMarkerClickEvent(markInst, m.id);
+              const label = 'name :' + m.name + ' / power:' + m.powerTx + ' dBm / gain:' + m.antennaGain + ' dBi';
+              if (label) mMarker.getInstance().bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
+            }
             }
             // Load lines
-            if (Array.isArray(data.lines)) {
-              for (const l of data.lines) {
-                const mark1 = this.markers.get(l.marker1Id);
-                const mark2 = this.markers.get(l.marker2Id);
-                if (mark1 && mark2) {
-                  const line = new LineDrawer(l.id, mark1, mark2, this.instance);
-                  this.lines.set(l.id, line);
-                  line.draw();
-                }
+            if (Array.isArray(jsonData.lines)) {
+            for (const l of jsonData.lines) {
+              const mark1 = this.markers.get(l.marker1Id);
+              const mark2 = this.markers.get(l.marker2Id);
+              if (mark1 && mark2) {
+              const line = new LineDrawer(l.id, mark1, mark2, this.instance);
+              this.lines.set(l.id, line);
+              line.draw();
+              this._attachLineClickEvent(line.getInstance(), l.id);
               }
+            }
             }
           } catch (e) {
             this.py.printMessage("Error loading map data: " + e.message);
           }
+        });
       }
     }
 }

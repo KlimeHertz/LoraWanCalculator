@@ -3,6 +3,11 @@ from PyQt6.QtWidgets import QFileDialog
 
 class pyJsBridge(QObject):
     saveTriggered = pyqtSignal()
+    sigMarkerAdded = pyqtSignal(str, float, float,str, int, int, bool, str)
+    sigMapClicked = pyqtSignal(float, float, str)
+    sigMarkerDragged = pyqtSignal(str, float, float)
+    sigMarkerClicked = pyqtSignal(str)
+    sigMarkerRemoved = pyqtSignal(str)
     
     def __init__(self, parent):
         super().__init__()     
@@ -11,32 +16,37 @@ class pyJsBridge(QObject):
         
     @pyqtSlot(str, float, float,str, int, int, bool, str)
     def onMarkerAdded(self, id , lat, lng, name, txpower, antgain,active, notes):
+        self.sigMarkerAdded.emit(id, lat, lng, name, txpower, antgain, active, notes)
         print(f"Marker added: {id} at {lat}, {lng} , txpower: {txpower}, antgain: {antgain}, name: {name}, active: {active}, notes: {notes}")
     
     @pyqtSlot(float, float, str)
     def onMapClicked(self, lat, lng, id):
+        self.sigMapClicked.emit(lat, lng, id)
         print(f"Map clicked at: {lat}, {lng} , id: {id}")
         
     @pyqtSlot(str,float, float)
     def onMarkerDragged(self, id, lat, lng):
+        self.sigMarkerDragged.emit(id, lat, lng)
         print(f"Marker {id} dragged to: {lat}, {lng}")
         
     @pyqtSlot(str)
     def onMarkerClicked(self, id):
+        self.sigMarkerClicked.emit(id)
         print(f"Marker {id} clicked")
         
     @pyqtSlot(str)
     def onMarkerRemoved(self, id):
+        self.sigMarkerRemoved.emit(id)
         print(f"Marker {id} removed")
         
-    @pyqtSlot(str)
+    @pyqtSlot('QVariant')
     def printMessage(self, msg):
         print(f"Message from JS: {msg}")
         
     @pyqtSlot('QVariant')
     def onSaveMapData(self, data):
         doc = QJsonDocument.fromVariant(data)
-        JsonByte = doc.toJson(QJsonDocument.JsonFormat.Compact)
+        JsonByte = doc.toJson(QJsonDocument.JsonFormat.Indented)
         jsonStr = bytes(JsonByte).decode("utf-8")
         
         if self.currentSaveFile is None:
@@ -48,10 +58,9 @@ class pyJsBridge(QObject):
             with open(self.currentSaveFile, 'w') as f:
                 f.write(jsonStr)
                 
-        print(self.currentSaveFile)
         self.saveTriggered.emit()
         
-    @pyqtSlot()
+    @pyqtSlot(result='QVariant')
     def loadMapData(self):
         url, _ = QFileDialog.getOpenFileUrl(self.parentWindow, "Load Map Data", QUrl(), "JSON Files (*.json)")
         if url.isValid():
@@ -61,6 +70,5 @@ class pyJsBridge(QObject):
                 
             doc = QJsonDocument.fromJson(bytes(jsonStr, 'utf-8'))
             data = doc.toVariant()
-            print(f"Loaded data from {self.currentSaveFile} : {data}")
             return data
         

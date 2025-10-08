@@ -8,8 +8,17 @@ import sys
 from pathlib import Path
 from pyjsbridge import pyJsBridge
 from devicelistmodel import DeviceListModel
+from enum import Enum
+
+class icons(Enum):
+    Gateway = "web/images/loragateway.png"
+    TempSensor = "web/images/tempsensor.png"
+    HumiditySensor = "web/images/humiditysensor.png"
+
 
 class MainWindow(QWidget):
+    
+    
     def __init__(self):
         super().__init__()
         self.setWindowTitle("PyQt6 - Split Web/List/Graphics + Text Tab")
@@ -34,24 +43,16 @@ class MainWindow(QWidget):
         self.model = DeviceListModel(self.devicesView)
         self.model.loadLevels({
             "Devices": {
-                "Gateways": {
-                    ("Gateway 1", "web/images/loragateway.png", 1),
-                    ("Gateway 2", "web/images/loragateway.png", 2),
+                "Gateways": {                    
                 },
-                "Temp Sensors": {
-                    ("Sensor 1", "web/images/loratemp.png", 101),
-                    ("Sensor 2", "web/images/loratemp.png", 102),
-                    ("Sensor 3", "web/images/loratemp.png", 103),
+                "Temp Sensors": {                    
                 },
-                "Humidity Sensors": {
-                    ("Humidity 1", "web/images/lorawaterlvl.png", 201),
-                    ("Humidity 2", "web/images/lorawaterlvl.png", 202),
+                "Humidity Sensors": {            
                 }
             },
             "Lines": {}
         })
-        self.devicesView.setEditTriggers(QTreeView.EditTrigger.NoEditTriggers)
-        self.model.addItemUnderLevel("Devices/Temp Sensors", "Gateway 3", 3, "web/images/loragateway.png")
+        self.devicesView.setEditTriggers(QTreeView.EditTrigger.NoEditTriggers)        
 
         # Graphics view (bottom)
         self.trainView = QGraphicsView(vsplitLeft)
@@ -67,6 +68,13 @@ class MainWindow(QWidget):
         # create the web channel and register the backend object
         webChannel = QWebChannel(self.mapView)
         self.jsBridge = pyJsBridge(self)
+        # bridge connexions
+        self.jsBridge.sigMarkerAdded.connect(self.onMarkerAdded)
+        self.jsBridge.sigMapClicked.connect(self.onMapClicked)
+        self.jsBridge.sigMarkerDragged.connect(self.onMarkerDragged)
+        self.jsBridge.sigMarkerClicked.connect(self.onMarkerClicked)
+        self.jsBridge.sigMarkerRemoved.connect(self.onMarkerRemoved)
+
         webChannel.registerObject("pyjs", self.jsBridge )
         self.mapView.page().setWebChannel(webChannel)
         
@@ -111,3 +119,18 @@ class MainWindow(QWidget):
     def onSaveTriggered(self):
         pass
         
+    def onMarkerAdded(self, id , lat, lng, name, txpower, antgain,active, notes):
+        self.resultsEdit.append(f"Marker added: {id} at {lat}, {lng} , txpower: {txpower}, antgain: {antgain}, name: {name}, active: {active}, notes: {notes}")
+        self.model.addItemUnderLevel("Devices/Temp Sensors", "Gateway 3", 3, "web/images/loragateway.png")
+        
+    def onMapClicked(self, lat, lng, id):
+        self.resultsEdit.append(f"Map clicked at: {lat}, {lng} , id: {id}")
+    
+    def onMarkerDragged(self, id, lat, lng):
+        self.resultsEdit.append(f"Marker {id} dragged to: {lat}, {lng}")
+        
+    def onMarkerClicked(self, id):
+        self.resultsEdit.append(f"Marker {id} clicked")
+    
+    def onMarkerRemoved(self, id):
+        self.resultsEdit.append(f"Marker {id} removed")
