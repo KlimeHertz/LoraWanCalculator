@@ -56,6 +56,12 @@ export class globalObserver {
         setTimeout(() => this.observed['upperNavBar'].clearMessages(), 500);
     }
 
+    triggerLoadEvent(){
+        this.observed['mapManager'].loadFromLocalStorage();
+        this.observed['upperNavBar'].notify('Loading !');
+        setTimeout(() => this.observed['upperNavBar'].clearMessages(), 500);
+    }
+
     navBarActionEventTriggered(action,message){
         this.observed['upperNavBar'].notify(message);
         this.currentOperation = action;

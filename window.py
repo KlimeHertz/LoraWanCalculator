@@ -66,7 +66,7 @@ class MainWindow(QWidget):
         
         # create the web channel and register the backend object
         webChannel = QWebChannel(self.mapView)
-        self.jsBridge = pyJsBridge()
+        self.jsBridge = pyJsBridge(self)
         webChannel.registerObject("pyjs", self.jsBridge )
         self.mapView.page().setWebChannel(webChannel)
         

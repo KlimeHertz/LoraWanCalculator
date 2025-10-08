@@ -1,0 +1,27 @@
+{
+    "lines": [],
+    "markers": [
+        {
+            "active": false,
+            "antennaGain": 3,
+            "id": "marker_1ji6lxy",
+            "lat": 33.58497738294472,
+            "lng": -7.626571655273438,
+            "name": "d",
+            "notes": "",
+            "powerTx": 3,
+            "type": "loraGetwayIcon"
+        },
+        {
+            "active": false,
+            "antennaGain": 3,
+            "id": "marker_voxw693",
+            "lat": 33.52378477678939,
+            "lng": -7.728881835937501,
+            "name": "d",
+            "notes": "",
+            "powerTx": 3,
+            "type": "loraTempSensIcon"
+        }
+    ]
+}

@@ -50,4 +50,11 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+window.addEventListener('keydown', (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && (e.key === 'L' || e.key === 'l')) {
+    e.preventDefault();
+    observer.triggerLoadEvent();
+  }
+});
  

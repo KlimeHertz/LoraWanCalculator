@@ -369,4 +369,44 @@ export class MapManager {
 
     this.py?.onSaveMapData(data);
     }
+  
+    loadFromLocalStorage()
+    {
+      this.clearMarkers();
+      this.lines.clear();   
+      if (this.py && this.py.loadMapData) {
+        let jsonData = this.py.loadMapData();
+          if (!jsonData) return;
+          try {
+            const data = typeof jsonData === "string" ? JSON.parse(jsonData) : jsonData;
+            // Load markers
+            if (Array.isArray(data.markers)) {
+              for (const m of data.markers) {
+                this.py.printMessage("Loading marker: " + m.lat + "," + m.lng);
+                const id = this.addMarker(m.lat, m.lng, '', m.id);
+                const marker = this.markers.get(id);
+                marker.updateMarkerData(m.powerTx, m.antennaGain, m.name, m.active, m.notes);
+                marker.setType(m.type);
+              }
+            }
+            // Load lines
+            if (Array.isArray(data.lines)) {
+              for (const l of data.lines) {
+                const mark1 = this.markers.get(l.marker1Id);
+                const mark2 = this.markers.get(l.marker2Id);
+                if (mark1 && mark2) {
+                  const line = new LineDrawer(l.id, mark1, mark2, this.instance);
+                  this.lines.set(l.id, line);
+                  line.draw();
+                }
+              }
+            }
+          } catch (e) {
+            this.py.printMessage("Error loading map data: " + e.message);
+          }
+      }
+    }
 }
+
+
+      
