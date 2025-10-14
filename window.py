@@ -12,12 +12,17 @@ from enum import Enum
 
 class icons(Enum):
     Gateway = "web/images/loragateway.png"
-    TempSensor = "web/images/tempsensor.png"
-    HumiditySensor = "web/images/humiditysensor.png"
+    TempSensor = "web/images/loratemp.png"
+    waterLevel = "web/images/lorawaterlvl.png"
 
 
 class MainWindow(QWidget):
     
+    icons = {
+        "Gateways": icons.Gateway.value,
+        "Temp Sensors": icons.TempSensor.value,
+        "Water Level Sensors": icons.waterLevel.value
+    }
     
     def __init__(self):
         super().__init__()
@@ -47,12 +52,14 @@ class MainWindow(QWidget):
                 },
                 "Temp Sensors": {                    
                 },
-                "Humidity Sensors": {            
+                "Water Level Sensors": {
                 }
             },
             "Lines": {}
         })
-        self.devicesView.setEditTriggers(QTreeView.EditTrigger.NoEditTriggers)        
+        self.devicesView.setEditTriggers(QTreeView.EditTrigger.NoEditTriggers)
+        self.devicesView.expandAll()
+        self.devicesView.doubleClicked.connect(lambda index: print("Double clicked on:", index.data()))
 
         # Graphics view (bottom)
         self.trainView = QGraphicsView(vsplitLeft)
@@ -119,9 +126,8 @@ class MainWindow(QWidget):
     def onSaveTriggered(self):
         pass
         
-    def onMarkerAdded(self, id , lat, lng, name, txpower, antgain,active, notes):
-        self.resultsEdit.append(f"Marker added: {id} at {lat}, {lng} , txpower: {txpower}, antgain: {antgain}, name: {name}, active: {active}, notes: {notes}")
-        self.model.addItemUnderLevel("Devices/Temp Sensors", "Gateway 3", 3, "web/images/loragateway.png")
+    def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
+        self.model.addItemUnderLevel(id,f"Devices/{_type}", name, f"{id},{lat},{lng},{txpower},{antgain},{active},{notes}", self.icons.get(_type))
         
     def onMapClicked(self, lat, lng, id):
         self.resultsEdit.append(f"Map clicked at: {lat}, {lng} , id: {id}")
@@ -131,6 +137,7 @@ class MainWindow(QWidget):
         
     def onMarkerClicked(self, id):
         self.resultsEdit.append(f"Marker {id} clicked")
+        self.model.HighlightItemById(id)
     
     def onMarkerRemoved(self, id):
-        self.resultsEdit.append(f"Marker {id} removed")
+        self.model.deleteItemById(id)

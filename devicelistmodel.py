@@ -39,8 +39,43 @@ class DeviceListModel:
     
     def setIconSize(self, w: int, h: int):
         self.view.setIconSize(QSize(w, h))
+        
+    def getItemById(self, id: str):
+        def recursiveSearch(item: CustomTreeItem, id: str):
+            if item.id == id:
+                return item
+            for i in range(item.rowCount()):
+                child = item.child(i)
+                result = recursiveSearch(child, id)
+                if result is not None:
+                    return result
+            return None
+        
+        root = self.model.invisibleRootItem()
+        for i in range(root.rowCount()):
+            child = root.child(i)
+            result = recursiveSearch(child, id)
+            if result is not None:
+                return result
+        return None
+    
+    def deleteItemById(self, id: str):
+        item = self.getItemById(id)
+        if item is not None:
+            parent = item.parent() or self.model.invisibleRootItem()
+            parent.removeRow(item.row())
+            return True
+        return False
+    
+    def HighlightItemById(self, id: str):
+        item = self.getItemById(id)
+        if item is not None:
+            index = self.model.indexFromItem(item)
+            self.view.setCurrentIndex(index)
+            return True
+        return False
 
-    def addItemUnderLevel(self, path: str, text = None, data = None, iconpath = None):
+    def addItemUnderLevel(self, id: str, path: str, text = None, data = None, iconpath = None):
         """
         path : str with levels separated by '/',
         e.g., "Devices/Gateways"
@@ -57,8 +92,9 @@ class DeviceListModel:
                     break
             if not found:
                 return None  # Level path not found
-
-        newId = f"{parent.id}-{parent.rowCount()+1}"
+        newId = id
+        if id is None:
+            newId = f"{parent.id}-{parent.rowCount()+1}"
         print("Adding item under:", parent.text(), "with new ID:", newId)
         icon = self._toIcon(iconpath)
         newItem = CustomTreeItem(newId, parent.level + 1, text, data, icon)

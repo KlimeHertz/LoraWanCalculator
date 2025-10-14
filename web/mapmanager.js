@@ -37,24 +37,37 @@ export class MapManager {
       return `${type}_` + Math.random().toString(36).slice(2, 9); 
     }
 
+    _getDeviceCategoryAndType(icon) {
+      let deviceType = "";
+      let category = "";
+      switch(icon) {
+        case 'loraGetwayIcon':
+          deviceType = 'Lora Gateway';
+          category = 'Gateways';
+          break;
+        case 'loraTempSensIcon':
+          deviceType = 'Lora Temperature Sensor';
+          category = 'Temp Sensors';
+          break;
+        case 'loraWterLvlSensIcon':
+          deviceType = 'Lora Water Level Sensor';
+          category = 'Water Level Sensors';
+          break;
+        default:
+          deviceType = 'Unknown Device';
+      }
+      return { deviceType, category };
+    }
+
     addMarker(lat, lng, label, id) {
       id = id || this._genId("marker");
       if (this.observer.getCurrentOperation() != enumStates.addMarkerState) return;  
       // Show info box to enter details
       let deviceType = "";
-      switch(this.currentIcon) {
-        case 'loraGetwayIcon':
-          deviceType = 'Lora Gateway';
-          break;
-        case 'loraTempSensIcon':
-          deviceType = 'Lora Temperature Sensor';
-          break;
-        case 'loraWterLvlSensIcon':
-          deviceType = 'Lora Water Level Sensor';
-          break;
-        default:
-          deviceType = 'Unknown Device';
-      }
+      let category = "";
+      const deviceInfo = this._getDeviceCategoryAndType(this.currentIcon);
+      deviceType = deviceInfo.deviceType;
+      category = deviceInfo.category;
 
       const infoB = new InfoBox({
       title: "Add Sensor",
@@ -77,7 +90,7 @@ export class MapManager {
       onSubmit: async (values) => {
         console.log("Submitted:", values);
         this.markers.get(id).updateMarkerData(values.transmissionPower, values.antennaGain, values.name, values.active, values.notes);
-        this.py?.onMarkerAdded(id, lat, lng, values.name, values.transmissionPower, values.antennaGain, values.active,values.notes);
+        this.py?.onMarkerAdded(id, lat, lng, category , values.name, values.transmissionPower, values.antennaGain, values.active,values.notes);
         const label = 'name :' + values.name + ' / power:' + values.transmissionPower + ' dBm / gain:' + values.antennaGain + ' dBi';
         if (label) this.markers.get(id).getInstance().bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
       },
@@ -393,6 +406,8 @@ export class MapManager {
               mMarker.updateMarkerData(m.powerTx, m.antennaGain, m.name, m.active, m.notes);
               this._attachMarkerDragEvent(markInst, m.id);
               this._attachMarkerClickEvent(markInst, m.id);
+              const deviceInfo = this._getDeviceCategoryAndType(m.type);
+              this.py?.onMarkerAdded(m.id, m.lat, m.lng, deviceInfo.category, m.name, m.powerTx, m.antennaGain, m.active, m.notes);
               const label = 'name :' + m.name + ' / power:' + m.powerTx + ' dBm / gain:' + m.antennaGain + ' dBi';
               if (label) mMarker.getInstance().bindTooltip(label, { permanent: true, className: 'label', offset: [0, -20] }).openTooltip();
             }

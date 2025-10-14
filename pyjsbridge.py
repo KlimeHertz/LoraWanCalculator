@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import QFileDialog
 
 class pyJsBridge(QObject):
     saveTriggered = pyqtSignal()
-    sigMarkerAdded = pyqtSignal(str, float, float,str, int, int, bool, str)
+    sigMarkerAdded = pyqtSignal(str, float, float, str, str, int, int, bool, str)
     sigMapClicked = pyqtSignal(float, float, str)
     sigMarkerDragged = pyqtSignal(str, float, float)
     sigMarkerClicked = pyqtSignal(str)
@@ -14,11 +14,11 @@ class pyJsBridge(QObject):
         self.currentSaveFile = None   
         self.parentWindow = parent
         
-    @pyqtSlot(str, float, float,str, int, int, bool, str)
-    def onMarkerAdded(self, id , lat, lng, name, txpower, antgain,active, notes):
-        self.sigMarkerAdded.emit(id, lat, lng, name, txpower, antgain, active, notes)
-        print(f"Marker added: {id} at {lat}, {lng} , txpower: {txpower}, antgain: {antgain}, name: {name}, active: {active}, notes: {notes}")
-    
+    @pyqtSlot(str, float, float, str ,str, int, int, bool, str)
+    def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
+        self.sigMarkerAdded.emit(id, lat, lng, _type, name, txpower, antgain, active, notes)
+        print(f"Marker added: {id} at {lat}, {lng} , type: {_type}, txpower: {txpower}, antgain: {antgain}, name: {name}, active: {active}, notes: {notes}")
+
     @pyqtSlot(float, float, str)
     def onMapClicked(self, lat, lng, id):
         self.sigMapClicked.emit(lat, lng, id)
