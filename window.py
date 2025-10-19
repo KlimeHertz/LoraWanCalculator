@@ -9,11 +9,14 @@ from pathlib import Path
 from pyjsbridge import pyJsBridge
 from devicelistmodel import DeviceListModel
 from enum import Enum
+from customtreeitem import CustomTreeItem
+from gmaps import Gmaps
 
 class icons(Enum):
     Gateway = "web/images/loragateway.png"
     TempSensor = "web/images/loratemp.png"
     waterLevel = "web/images/lorawaterlvl.png"
+    line = "web/images/line.png"
 
 
 class MainWindow(QWidget):
@@ -28,6 +31,9 @@ class MainWindow(QWidget):
         super().__init__()
         self.setWindowTitle("PyQt6 - Split Web/List/Graphics + Text Tab")
         self.resize(1200, 800)
+        
+        self.markers = list()
+        self.lines = list()
 
         tabs = QTabWidget(self)
 
@@ -58,8 +64,7 @@ class MainWindow(QWidget):
             "Lines": {}
         })
         self.devicesView.setEditTriggers(QTreeView.EditTrigger.NoEditTriggers)
-        self.devicesView.expandAll()
-        self.devicesView.doubleClicked.connect(lambda index: print("Double clicked on:", index.data()))
+        self.devicesView.expandAll()        
 
         # Graphics view (bottom)
         self.trainView = QGraphicsView(vsplitLeft)
@@ -81,6 +86,9 @@ class MainWindow(QWidget):
         self.jsBridge.sigMarkerDragged.connect(self.onMarkerDragged)
         self.jsBridge.sigMarkerClicked.connect(self.onMarkerClicked)
         self.jsBridge.sigMarkerRemoved.connect(self.onMarkerRemoved)
+        self.jsBridge.sigLineAdded.connect(self.onLineAdded)
+        self.jsBridge.sigOnLineClicked.connect(self.onLineClicked)
+        self.devicesView.doubleClicked.connect(lambda index: self.jsBridge.sigTreeDoubleClicked.emit(index.data(Qt.ItemDataRole.UserRole)['id']))
 
         webChannel.registerObject("pyjs", self.jsBridge )
         self.mapView.page().setWebChannel(webChannel)
@@ -100,9 +108,9 @@ class MainWindow(QWidget):
 
         # Set initial sizes / stretch
         hsplit.setStretchFactor(0, 1)  # left side
-        hsplit.setStretchFactor(1, 10)  # right side (web)
-        vsplitLeft.setStretchFactor(0, 6)  # list
-        vsplitLeft.setStretchFactor(1, 4)  # graphics
+        hsplit.setStretchFactor(1, 7)  # right side (web)
+        vsplitLeft.setStretchFactor(0, 20)  # list
+        vsplitLeft.setStretchFactor(1, 18)  # graphics
 
         mainTabLayout.addWidget(hsplit)
 
@@ -123,11 +131,20 @@ class MainWindow(QWidget):
         mainLayout.addWidget(tabs)
         self.setLayout(mainLayout)
         
+        #call g api
+        self.gMaps = Gmaps()
+        
     def onSaveTriggered(self):
         pass
+    
+    def onLineAdded(self, id, startId, endId, startName, endName, points):
+        self.model.addItemUnderLevel(id, "Lines", f"{startName} to {endName}", f"{id},{startId},{endId}", icons.line.value)
+        self.gMaps.getElevations(points)
+        self.lines.append(id)
         
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
         self.model.addItemUnderLevel(id,f"Devices/{_type}", name, f"{id},{lat},{lng},{txpower},{antgain},{active},{notes}", self.icons.get(_type))
+        self.markers.append(id)
         
     def onMapClicked(self, lat, lng, id):
         self.resultsEdit.append(f"Map clicked at: {lat}, {lng} , id: {id}")
@@ -141,3 +158,6 @@ class MainWindow(QWidget):
     
     def onMarkerRemoved(self, id):
         self.model.deleteItemById(id)
+
+    def onLineClicked(self, id):
+        self.model.HighlightItemById(id)        

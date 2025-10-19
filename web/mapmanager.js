@@ -20,6 +20,13 @@ export class MapManager {
         
         new QWebChannel(qt.webChannelTransport, (channel) =>  {
             this.py = channel.objects.pyjs;
+
+            this.py?.sigTreeDoubleClicked.connect((id) => {
+            if (id.includes("marker_")) {
+              const marker = this.markers.get(id);
+            this.instance.setView([marker.getLat(), marker.getLong()], 12);
+            }            
+        });
         });
 
         window.addEventListener('click', (e) => {
@@ -170,6 +177,7 @@ export class MapManager {
         this.instance.removeLayer(lineInstance);
         this.lines.delete(id);
         this.observer.navBarActionEventEnded();
+        this.py?.onLineClicked(id)
       }
       //if (this.py && this.py.onLineRemoved) this.py.onLineRemoved(idLine);  
     }
@@ -273,7 +281,7 @@ export class MapManager {
               let line = new LineDrawer(idLine,mark1,mark2,this.instance)              
               this.lines.set(idLine,line)
               line.draw()
-
+              this.py?.onLineAdded(idLine, mark1.getId(), mark2.getId(),mark1.getName(),mark2.getName(), line.getPoints());
               //add click event to the line to remove it
               this._attachLineClickEvent(line.getInstance());                
             }
@@ -419,6 +427,7 @@ export class MapManager {
               const mark2 = this.markers.get(l.marker2Id);
               if (mark1 && mark2) {
               const line = new LineDrawer(l.id, mark1, mark2, this.instance);
+              this.py?.onLineAdded(l.id, l.marker1Id, l.marker2Id,mark1.getName(),mark2.getName(), line.getPoints());
               this.lines.set(l.id, line);
               line.draw();
               this._attachLineClickEvent(line.getInstance(), l.id);

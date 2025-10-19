@@ -21,6 +21,10 @@ export class LineDrawer {
         return this.id;
     }
 
+    getPoints(){
+        return this.points;
+    }
+
     getMarkers(){
         return [this.marker1,this.marker2]
     }

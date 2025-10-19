@@ -12,7 +12,7 @@ class CustomTreeItem(QStandardItem):
         self.itemIcon = icon
         self.setEditable(False)
         if data is not None:
-            self.setData(data, Qt.ItemDataRole.UserRole)
+            self.setData({"id":id,"name":text}, Qt.ItemDataRole.UserRole)
         if icon:
             self.setIcon(icon)
 

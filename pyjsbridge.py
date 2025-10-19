@@ -1,18 +1,32 @@
 from PyQt6.QtCore import QObject, pyqtSlot, pyqtSignal, QJsonDocument, QUrl
 from PyQt6.QtWidgets import QFileDialog
+from PyQt6.QtCore import Qt
 
 class pyJsBridge(QObject):
     saveTriggered = pyqtSignal()
     sigMarkerAdded = pyqtSignal(str, float, float, str, str, int, int, bool, str)
     sigMapClicked = pyqtSignal(float, float, str)
+    sigLineAdded = pyqtSignal(str, str, str, str, str, list)
     sigMarkerDragged = pyqtSignal(str, float, float)
     sigMarkerClicked = pyqtSignal(str)
     sigMarkerRemoved = pyqtSignal(str)
+    sigTreeDoubleClicked = pyqtSignal(str,name="sigTreeDoubleClicked")
+    sigOnLineClicked = pyqtSignal(str)
     
     def __init__(self, parent):
         super().__init__()     
         self.currentSaveFile = None   
-        self.parentWindow = parent
+        self.parentWindow = parent  
+        
+    @pyqtSlot(str)
+    def onLineClicked(self, id):
+        self.sigOnLineClicked.emit(id)
+        print(f"Line {id} clicked")      
+
+    @pyqtSlot(str,str,str,str,str, list)
+    def onLineAdded(self, id, startId, endId, startName, endName, points):
+        self.sigLineAdded.emit(id, startId, endId, startName, endName, points)
+        print(f"Line added: {id} from {startId} to {endId}")
         
     @pyqtSlot(str, float, float, str ,str, int, int, bool, str)
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
