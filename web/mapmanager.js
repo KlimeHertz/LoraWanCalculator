@@ -281,7 +281,7 @@ export class MapManager {
               let line = new LineDrawer(idLine,mark1,mark2,this.instance)              
               this.lines.set(idLine,line)
               line.draw()
-              this.py?.onLineAdded(idLine, mark1.getId(), mark2.getId(),mark1.getName(),mark2.getName(), line.getPoints());
+              this.py?.onLineAdded(idLine, mark1.getId(), mark2.getId(),mark1.getName(),mark2.getName(), line.getPoints(), line.getDistance());
               //add click event to the line to remove it
               this._attachLineClickEvent(line.getInstance());                
             }
@@ -427,7 +427,7 @@ export class MapManager {
               const mark2 = this.markers.get(l.marker2Id);
               if (mark1 && mark2) {
               const line = new LineDrawer(l.id, mark1, mark2, this.instance);
-              this.py?.onLineAdded(l.id, l.marker1Id, l.marker2Id,mark1.getName(),mark2.getName(), line.getPoints());
+              this.py?.onLineAdded(l.id, l.marker1Id, l.marker2Id,mark1.getName(),mark2.getName(), line.getPoints(),line.getDistance());
               this.lines.set(l.id, line);
               line.draw();
               this._attachLineClickEvent(line.getInstance(), l.id);

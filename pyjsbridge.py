@@ -6,7 +6,7 @@ class pyJsBridge(QObject):
     saveTriggered = pyqtSignal()
     sigMarkerAdded = pyqtSignal(str, float, float, str, str, int, int, bool, str)
     sigMapClicked = pyqtSignal(float, float, str)
-    sigLineAdded = pyqtSignal(str, str, str, str, str, list)
+    sigLineAdded = pyqtSignal(str, str, str, str, str, list, float)
     sigMarkerDragged = pyqtSignal(str, float, float)
     sigMarkerClicked = pyqtSignal(str)
     sigMarkerRemoved = pyqtSignal(str)
@@ -23,11 +23,11 @@ class pyJsBridge(QObject):
         self.sigOnLineClicked.emit(id)
         print(f"Line {id} clicked")      
 
-    @pyqtSlot(str,str,str,str,str, list)
-    def onLineAdded(self, id, startId, endId, startName, endName, points):
-        self.sigLineAdded.emit(id, startId, endId, startName, endName, points)
-        print(f"Line added: {id} from {startId} to {endId}")
-        
+    @pyqtSlot(str,str,str,str,str, list, float)
+    def onLineAdded(self, id, startId, endId, startName, endName, points, distance):
+        self.sigLineAdded.emit(id, startId, endId, startName, endName, points, distance)
+        print(f"Line added: {id} from {startId} to {endId} with distance: {distance}")
+
     @pyqtSlot(str, float, float, str ,str, int, int, bool, str)
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
         self.sigMarkerAdded.emit(id, lat, lng, _type, name, txpower, antgain, active, notes)

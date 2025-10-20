@@ -11,6 +11,7 @@ from devicelistmodel import DeviceListModel
 from enum import Enum
 from customtreeitem import CustomTreeItem
 from gmaps import Gmaps
+from elevationplot import ElevationPlot
 
 class icons(Enum):
     Gateway = "web/images/loragateway.png"
@@ -67,12 +68,15 @@ class MainWindow(QWidget):
         self.devicesView.expandAll()        
 
         # Graphics view (bottom)
+        """"
         self.trainView = QGraphicsView(vsplitLeft)
         self.scene = QGraphicsScene(self.trainView)
         self.scene.addText("QGraphicsView")
         self.scene.addRect(20, 40, 120, 80)
         self.scene.addEllipse(180, 40, 80, 80)
-        self.trainView.setScene(self.scene)
+        self.trainView.setScene(self.scene)"""
+        self.elevationPlot = ElevationPlot(vsplitLeft, xUnit="km", yUnit="m", darkbkg=False)
+        vsplitLeft.addWidget(self.elevationPlot)
 
         # Right: Web view
         self.mapView = QWebEngineView(hsplit)
@@ -131,15 +135,19 @@ class MainWindow(QWidget):
         mainLayout.addWidget(tabs)
         self.setLayout(mainLayout)
         
-        #call g api
+        # Google Maps API handler
         self.gMaps = Gmaps()
+        self.gMaps.dataReady.connect(self.elevationPlot.elevationDataReady)
+        
+    def drawElevationProfile(self, points, elevations):
+        pass
         
     def onSaveTriggered(self):
         pass
     
-    def onLineAdded(self, id, startId, endId, startName, endName, points):
-        self.model.addItemUnderLevel(id, "Lines", f"{startName} to {endName}", f"{id},{startId},{endId}", icons.line.value)
-        self.gMaps.getElevations(points)
+    def onLineAdded(self, id, startId, endId, startName, endName, points, distance):
+        self.model.addItemUnderLevel(id, "Lines", f"{startName} to {endName} ({distance} m)", f"{id},{startId},{endId}", icons.line.value)
+        self.gMaps.getElevations(points,distance)
         self.lines.append(id)
         
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):

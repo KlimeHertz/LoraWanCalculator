@@ -10,7 +10,18 @@ export class LineDrawer {
         this.point2 = [this.marker2.getLat(),this.marker2.getLong()];
         this.mapLayer = mapLayer;    
         this.instance = null;
-        this.points = this._pointsBetween(this.point1, this.point2, 10);
+        this.calculateDistance();
+        this.points = this._pointsBetween(this.point1, this.point2, 10);        
+    }
+
+    calculateDistance(){
+        const A = L.latLng(this.point1[0], this.point1[1]);
+        const B = L.latLng(this.point2[0], this.point2[1]);
+        this.distance = A.distanceTo(B);
+    }
+
+    getDistance(){
+        return this.distance;
     }
 
     getInstance() {
@@ -47,6 +58,9 @@ export class LineDrawer {
     }
 
     _pointsBetween(a, b, numPoints=10) {
+        /*number of points equation*/
+        const dInKm = this.distance/1000;
+        numPoints = 10*Math.ceil(dInKm) + 10;
         const toPair = (p) => Array.isArray(p) ? [Number(p[0]), Number(p[1])] : [Number(p.lat), Number(p.lng ?? p.lon)];
         const [lat1, lng1] = toPair(a);
         const [lat2, lng2] = toPair(b);
