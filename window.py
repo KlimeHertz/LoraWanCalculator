@@ -147,7 +147,7 @@ class MainWindow(QWidget):
     
     def onLineAdded(self, id, startId, endId, startName, endName, points, distance):
         self.model.addItemUnderLevel(id, "Lines", f"{startName} to {endName} ({distance} m)", f"{id},{startId},{endId}", icons.line.value)
-        self.gMaps.getElevations(points,distance)
+        self.gMaps.getElevations(id, points, distance)
         self.lines.append(id)
         
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
@@ -168,4 +168,5 @@ class MainWindow(QWidget):
         self.model.deleteItemById(id)
 
     def onLineClicked(self, id):
-        self.model.HighlightItemById(id)        
+        self.model.HighlightItemById(id)
+        self.elevationPlot.plotElevationForLine(id)        

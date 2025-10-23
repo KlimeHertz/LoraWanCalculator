@@ -173,13 +173,16 @@ export class MapManager {
 
     _attachLineClickEvent(lineInstance, id) {
       this.py.printMessage("line clicked "+id)
+      lineInstance.on('click', (e) => {
       if (this.observer.getCurrentOperation() == enumStates.deleteLineState){
         this.instance.removeLayer(lineInstance);
         this.lines.delete(id);
         this.observer.navBarActionEventEnded();
-        this.py?.onLineClicked(id)
+        this.py?.onLineClicked(id);
+        this.py?.onLineRemoved(id);
       }
-      //if (this.py && this.py.onLineRemoved) this.py.onLineRemoved(idLine);  
+      this.py?.onLineClicked(id);
+    });
     }
 
     _changeViewCoordinates() {
@@ -267,7 +270,6 @@ export class MapManager {
            for(const line of this.lines.values()){
             const lineMarkers = line.getMarkers()
             if ((lineMarkers[0].getId() == this.selectedMarkers[0] || lineMarkers[0].getId() == this.selectedMarkers[1]) && (lineMarkers[1].getId() == this.selectedMarkers[0] || lineMarkers[1].getId() == this.selectedMarkers[1])){
-              this.py.printMessage("Line already exists between selected points.")
               this.selectedMarkers = []
               this.observer.navBarActionEventEnded()
               return
@@ -282,8 +284,7 @@ export class MapManager {
               this.lines.set(idLine,line)
               line.draw()
               this.py?.onLineAdded(idLine, mark1.getId(), mark2.getId(),mark1.getName(),mark2.getName(), line.getPoints(), line.getDistance());
-              //add click event to the line to remove it
-              this._attachLineClickEvent(line.getInstance());                
+              this._attachLineClickEvent(line.getInstance(), idLine);         
             }
             else {
               this.py.printMessage("wrong selection")

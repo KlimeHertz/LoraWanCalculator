@@ -21,7 +21,11 @@ class pyJsBridge(QObject):
     @pyqtSlot(str)
     def onLineClicked(self, id):
         self.sigOnLineClicked.emit(id)
-        print(f"Line {id} clicked")      
+        print(f"Line {id} clicked")
+        
+    @pyqtSlot(str)   
+    def onLineRemoved(self, id):
+        print(f"Line {id} removed")   
 
     @pyqtSlot(str,str,str,str,str, list, float)
     def onLineAdded(self, id, startId, endId, startName, endName, points, distance):

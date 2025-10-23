@@ -14,6 +14,7 @@ class ElevationPlot(QWidget):
         self.layout = QVBoxLayout(self)
         self.layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(self.layout)
+        self.lineData = dict()
         self.plotWidget = pg.PlotWidget(enableMenu=True)        
         self.plotWidget.showGrid(x=True, y=True, alpha=0.3)
         self.plotWidget.setLabel('left', f'Elevation ({self.yUnit})')
@@ -42,24 +43,22 @@ class ElevationPlot(QWidget):
         xpoints = xpoints/ float(1000)
         self.xdata = xpoints
         self.ydata = ypoints
-        print("ElevationPlot:", xpoints, ypoints)
+        #print("ElevationPlot:", xpoints, ypoints)
         
         self.elevationCurve.setData(xpoints, ypoints)
         self.plotWidget.addItem(self.elevationCurve)  
         self.plotWidget.enableAutoRange(axis=pg.ViewBox.XYAxes, enable=True)              
-        
-
-    def drawElevationProfile(self, points, elevations):
-        # Code to draw the elevation profile using the provided points and elevations
-        pass
-
-    def onSaveTriggered(self):
-        # Code to handle saving the elevation profile
-        pass
     
     @pyqtSlot(dict)
     def elevationDataReady(self, data):
         # Code to handle when elevation data is ready
+        lineId = data.get("lineId", "")
         distances = data.get("distances", [])
         elevations = data.get("elevations", [])
         self.setData(distances, elevations)
+        self.lineData[lineId] = (distances, elevations)
+        
+    def plotElevationForLine(self, lineId):
+        if lineId in self.lineData:
+            distances, elevations = self.lineData[lineId]
+            self.setData(distances, elevations)

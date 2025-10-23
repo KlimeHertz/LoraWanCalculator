@@ -15,6 +15,7 @@ class Gmaps(QObject):
         self.pointsElevation = list()
 
     async def _callGApi(self, locations):
+        self.pointsElevation.clear()
         locationsStr = ""
         for location in locations:
             locationsStr += f"{location[0]},{location[1]}|"
@@ -44,8 +45,8 @@ class Gmaps(QObject):
             distancePerPoint = float(distance) / segments
             
         return np.arange(0, distance + distancePerPoint, distancePerPoint)
-    
-    def getElevations(self, locations, distance):
+
+    def getElevations(self, lineId, locations, distance):
         distances = self._calculateDistances(locations, distance)
         
         loop = asyncio.new_event_loop()
@@ -57,7 +58,7 @@ class Gmaps(QObject):
             elevations.append(res.get('elevation'))
             
         # emit a dict via the signal and also return the list of point dicts
-        print("distances:", distances)
-        print("elevations:", elevations)
-        self.dataReady.emit({'distances': distances.tolist(), 'elevations': elevations})
+        print("length distances:", len(distances))
+        print("length elevations:", len(elevations))
+        self.dataReady.emit({'lineId': lineId, 'distances': distances.tolist(), 'elevations': elevations})
         return elevations
