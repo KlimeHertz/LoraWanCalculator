@@ -47,7 +47,11 @@ export class LineDrawer {
 
     redrawLine(mark1,mark2){
         this.instance.remove()
-        this.instance = L.polyline([[mark1.getLat(),mark1.getLong()], [mark2.getLat(),mark2.getLong()]], {color: 'red'}).addTo(this.mapLayer);
+        this.point1 = [mark1.getLat(),mark1.getLong()]
+        this.point2 = [mark2.getLat(),mark2.getLong()];
+        this.calculateDistance();
+        this.points = this._pointsBetween(this.point1, this.point2);
+        this.instance = L.polyline([this.point1, this.point2], {color: 'red'}).addTo(this.mapLayer);
     }
 
     remove() {

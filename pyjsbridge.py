@@ -8,6 +8,7 @@ class pyJsBridge(QObject):
     sigMapClicked = pyqtSignal(float, float, str)
     sigLineAdded = pyqtSignal(str, str, str, str, str, list, float)
     sigMarkerDragged = pyqtSignal(str, float, float)
+    sigLineReDrawn = pyqtSignal(str,list, float)
     sigMarkerClicked = pyqtSignal(str)
     sigMarkerRemoved = pyqtSignal(str)
     sigTreeDoubleClicked = pyqtSignal(str,name="sigTreeDoubleClicked")
@@ -25,7 +26,12 @@ class pyJsBridge(QObject):
         
     @pyqtSlot(str)   
     def onLineRemoved(self, id):
-        print(f"Line {id} removed")   
+        print(f"Line {id} removed")
+        
+    @pyqtSlot(str,list, float)    
+    def onLineReDrawn(self, id , points, distance):
+        self.sigLineReDrawn.emit(id, points, distance)
+        print(f"Redraw line {id} requested with points: {points} and distance: {distance}")
 
     @pyqtSlot(str,str,str,str,str, list, float)
     def onLineAdded(self, id, startId, endId, startName, endName, points, distance):

@@ -31,7 +31,7 @@ class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("PyQt6 - Split Web/List/Graphics + Text Tab")
-        self.resize(1200, 800)
+        self.showMaximized()
         
         self.markers = list()
         self.lines = list()
@@ -93,6 +93,7 @@ class MainWindow(QWidget):
         self.jsBridge.sigLineAdded.connect(self.onLineAdded)
         self.jsBridge.sigOnLineClicked.connect(self.onLineClicked)
         self.devicesView.doubleClicked.connect(lambda index: self.jsBridge.sigTreeDoubleClicked.emit(index.data(Qt.ItemDataRole.UserRole)['id']))
+        self.jsBridge.sigLineReDrawn.connect(self.onLineReDrawn)
 
         webChannel.registerObject("pyjs", self.jsBridge )
         self.mapView.page().setWebChannel(webChannel)
@@ -112,9 +113,12 @@ class MainWindow(QWidget):
 
         # Set initial sizes / stretch
         hsplit.setStretchFactor(0, 1)  # left side
-        hsplit.setStretchFactor(1, 7)  # right side (web)
+        hsplit.setStretchFactor(1, 15)  # right side (web)
+        # ensure both widgets participate in the splitter and allow stretching
         vsplitLeft.setStretchFactor(0, 20)  # list
-        vsplitLeft.setStretchFactor(1, 18)  # graphics
+        vsplitLeft.setStretchFactor(1, 5)  # plot
+        # set initial pixel sizes proportional to the stretch factors
+        
 
         mainTabLayout.addWidget(hsplit)
 
@@ -149,6 +153,9 @@ class MainWindow(QWidget):
         self.model.addItemUnderLevel(id, "Lines", f"{startName} to {endName} ({distance} m)", f"{id},{startId},{endId}", icons.line.value)
         self.gMaps.getElevations(id, points, distance)
         self.lines.append(id)
+        
+    def onLineReDrawn(self, id , points, distance):
+        self.gMaps.getElevations(id, points, distance)
         
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
         self.model.addItemUnderLevel(id,f"Devices/{_type}", name, f"{id},{lat},{lng},{txpower},{antgain},{active},{notes}", self.icons.get(_type))

@@ -131,10 +131,15 @@ export class MapManager {
           let marks = line.getMarkers()
           if (marks[0].getId() == id){
             line.redrawLine(dragedMarker,marks[1])
+            this.py?.onLineReDrawn(line.getId(), line.getPoints(), line.getDistance());
+            this._attachLineClickEvent(line.getInstance(), line.getId());
           }
           else if (marks[1].getId() == id){
             line.redrawLine(marks[0],dragedMarker)
+            this.py?.onLineReDrawn(line.getId(), line.getPoints(), line.getDistance());
+            this._attachLineClickEvent(line.getInstance(), line.getId());
           }
+          
 
           if(marks[0].getId() == id || marks[1].getId() == id){
             line.getInstance().on('click', (e) => {
