@@ -12,6 +12,9 @@ from enum import Enum
 from customtreeitem import CustomTreeItem
 from gmaps import Gmaps
 from elevationplot import ElevationPlot
+from gateway import Gateway
+from sensor import Sensor
+from link import Link
 
 class icons(Enum):
     Gateway = "web/images/loragateway.png"
@@ -32,9 +35,6 @@ class MainWindow(QWidget):
         super().__init__()
         self.setWindowTitle("PyQt6 - Split Web/List/Graphics + Text Tab")
         self.showMaximized()
-        
-        self.markers = list()
-        self.lines = list()
 
         tabs = QTabWidget(self)
 
@@ -68,13 +68,6 @@ class MainWindow(QWidget):
         self.devicesView.expandAll()        
 
         # Graphics view (bottom)
-        """"
-        self.trainView = QGraphicsView(vsplitLeft)
-        self.scene = QGraphicsScene(self.trainView)
-        self.scene.addText("QGraphicsView")
-        self.scene.addRect(20, 40, 120, 80)
-        self.scene.addEllipse(180, 40, 80, 80)
-        self.trainView.setScene(self.scene)"""
         self.elevationPlot = ElevationPlot(vsplitLeft, xUnit="km", yUnit="m", darkbkg=False)
         vsplitLeft.addWidget(self.elevationPlot)
 
@@ -98,7 +91,7 @@ class MainWindow(QWidget):
         webChannel.registerObject("pyjs", self.jsBridge )
         self.mapView.page().setWebChannel(webChannel)
         
-        self.jsBridge.saveTriggered.connect(self.onSaveTriggered)
+        #self.jsBridge.saveTriggered.connect(self.onSaveTriggered)
         
         # Load a web page form local file
         self.mapView.settings().setAttribute(
@@ -119,6 +112,9 @@ class MainWindow(QWidget):
         vsplitLeft.setStretchFactor(1, 5)  # plot
         # set initial pixel sizes proportional to the stretch factors
         
+        self.gateways = dict()
+        self.sensors = dict()
+        self.links = dict()
 
         mainTabLayout.addWidget(hsplit)
 
@@ -143,29 +139,29 @@ class MainWindow(QWidget):
         self.gMaps = Gmaps()
         self.gMaps.dataReady.connect(self.elevationPlot.elevationDataReady)
         
-    def drawElevationProfile(self, points, elevations):
-        pass
-        
-    def onSaveTriggered(self):
-        pass
-    
-    def onLineAdded(self, id, startId, endId, startName, endName, points, distance):
+    def onLineAdded(self, id, startId, endId, startName, endName, distance):
         self.model.addItemUnderLevel(id, "Lines", f"{startName} to {endName} ({distance} m)", f"{id},{startId},{endId}", icons.line.value)
-        self.gMaps.getElevations(id, points, distance)
-        self.lines.append(id)
+        startDevice = self.gateways[startId] if startId in self.gateways else self.sensors[startId]
+        endDevice = self.gateways[endId] if endId in self.gateways else self.sensors[endId]
+        self.links[id] = Link(id, startId, endId, startDevice, endDevice, distance)
+        self.gMaps.getElevations(id, self.links[id].getPointsBetweenDevices(), distance)
         
-    def onLineReDrawn(self, id , points, distance):
-        self.gMaps.getElevations(id, points, distance)
+    def onLineReDrawn(self, id, distance):
+        self.gMaps.getElevations(id, self.links[id].getPointsBetweenDevices(), distance)
         
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
         self.model.addItemUnderLevel(id,f"Devices/{_type}", name, f"{id},{lat},{lng},{txpower},{antgain},{active},{notes}", self.icons.get(_type))
-        self.markers.append(id)
+        if _type == "Gateways":
+            self.gateways[id] = Gateway(id, name, lat, lng, txpower, antgain)
+        else:
+            self.sensors[id] = Sensor(id, name, lat, lng, txpower, antgain)
         
     def onMapClicked(self, lat, lng, id):
         self.resultsEdit.append(f"Map clicked at: {lat}, {lng} , id: {id}")
     
     def onMarkerDragged(self, id, lat, lng):
         self.resultsEdit.append(f"Marker {id} dragged to: {lat}, {lng}")
+        self.gateways[id].updateCoords(lat, lng)
         
     def onMarkerClicked(self, id):
         self.resultsEdit.append(f"Marker {id} clicked")

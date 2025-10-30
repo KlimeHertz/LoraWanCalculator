@@ -131,12 +131,12 @@ export class MapManager {
           let marks = line.getMarkers()
           if (marks[0].getId() == id){
             line.redrawLine(dragedMarker,marks[1])
-            this.py?.onLineReDrawn(line.getId(), line.getPoints(), line.getDistance());
+            this.py?.onLineReDrawn(line.getId(), line.getDistance());
             this._attachLineClickEvent(line.getInstance(), line.getId());
           }
           else if (marks[1].getId() == id){
             line.redrawLine(marks[0],dragedMarker)
-            this.py?.onLineReDrawn(line.getId(), line.getPoints(), line.getDistance());
+            this.py?.onLineReDrawn(line.getId(), line.getDistance());
             this._attachLineClickEvent(line.getInstance(), line.getId());
           }
           
@@ -288,7 +288,7 @@ export class MapManager {
               let line = new LineDrawer(idLine,mark1,mark2,this.instance)              
               this.lines.set(idLine,line)
               line.draw()
-              this.py?.onLineAdded(idLine, mark1.getId(), mark2.getId(),mark1.getName(),mark2.getName(), line.getPoints(), line.getDistance());
+              this.py?.onLineAdded(idLine, mark1.getId(), mark2.getId(),mark1.getName(),mark2.getName(), line.getDistance());
               this._attachLineClickEvent(line.getInstance(), idLine);         
             }
             else {
@@ -433,7 +433,7 @@ export class MapManager {
               const mark2 = this.markers.get(l.marker2Id);
               if (mark1 && mark2) {
               const line = new LineDrawer(l.id, mark1, mark2, this.instance);
-              this.py?.onLineAdded(l.id, l.marker1Id, l.marker2Id,mark1.getName(),mark2.getName(), line.getPoints(),line.getDistance());
+              this.py?.onLineAdded(l.id, l.marker1Id, l.marker2Id,mark1.getName(),mark2.getName(),line.getDistance());
               this.lines.set(l.id, line);
               line.draw();
               this._attachLineClickEvent(line.getInstance(), l.id);

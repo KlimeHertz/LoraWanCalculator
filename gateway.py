@@ -22,6 +22,24 @@ class Gateway(QObject):
         self.__calculateAreaDensity(10000)
         self.__getPointsCoordsInRadius(10000)
         
+    def getCoords(self):
+        return (self.latitude, self.longitude)
+    
+    def updateCoords(self, latitude: float, longitude: float):
+        self.latitude = latitude
+        self.longitude = longitude
+
+    def updateData(self, name: str, latitude: float, longitude: float, powerTx: float, antennaGain: float):
+        self.name = name
+        self.latitude = latitude
+        self.longitude = longitude
+        self.powerTx = powerTx
+        self.antennaGain = antennaGain
+        self.denityDict.clear()
+        self.__calculateAreaDensity(10000)
+        self.__getPointsCoordsInRadius(10000)
+        
+        
     def __getPointsCoordsInRadius(self,radiusm: float=10000):
         linePoints = np.arange(100, radiusm, 100)
         degrees = 360
@@ -32,43 +50,47 @@ class Gateway(QObject):
                 dLon = (point / (111320 * math.cos(math.radians(self.latitude)))) * math.sin(angleRad)
                 pointLat = self.latitude + dLat
                 pointLon = self.longitude + dLon
-                self.denityDict[point] = [pointLat, pointLon]
+                self.denityDict[point] = [pointLat, pointLon]       
         
-        
+    def getDensityClass(self):
+        return self.densityClass
+    
     def __calculateAreaDensity(self, radiusm: float):
         area = math.pi * (radiusm/1000)**2
         
         buildingsQuery = f"""
-                    [out:json][timeout:30];
-                    (
-                      way(around:{radiusm},{self.latitude},{self.longitude})["building"];
-                      relation(around:{radiusm},{self.latitude},{self.longitude})["building"];
-                    );
-                    out ids center;
-                    """
+                        [out:json][timeout:100];
+                        (way["building"](around:{radiusm}, {self.latitude}, {self.longitude});
+                        relation["building"](around:{radiusm}, {self.latitude}, {self.longitude});
+                        );
+                        (._;>;);
+                        out count;"""
 
-        intersectionsQuery = f"""
-                        [out:json][timeout:40];
-                        way(around:{radiusm},{self.latitude},{self.longitude})["highway"]["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)$"];
-                        node(w)->.allnodes;
-                        way(bn.allnodes)->.wayspernode;
-                        node.allnodes( if: count_by(wayspernode, id()) >= 3 )->.intersections;
-                        out ids;
-                        """
+        intersectionsQuery = f"""[out:json][timeout:100];
+                            (
+                              way["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)$"](around:{radiusm}, {self.latitude}, {self.longitude});
+                              relation["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|living_street)$"](around:{radiusm}, {self.latitude}, {self.longitude});
+                            );
+                            (._;>;);
+                            out count;"""
         try:
-            response = requests.post("https://overpass-api.de/api/interpreter", data=buildingsQuery)
+            response = requests.post("https://overpass-api.de/api/interpreter", data={'data': buildingsQuery})
             response.raise_for_status()
             if response.status_code == 200:
                data = response.json()
                if "elements" in data:
-                   buildingsDensity  = len(data["elements"]) / area
+                   buildingsDensity  = int(data["elements"][0]["tags"]["total"]) / area
+
+            print("total buildings:", int(data["elements"][0]["tags"]["total"]), "total intersections:", int(data["elements"][0]["tags"]["total"]))
+
+            response = requests.post("https://overpass-api.de/api/interpreter", data={'data': intersectionsQuery})
+            response.raise_for_status()
+            if response.status_code == 200:
+               data = response.json()
+               if "elements" in data:
+                   intersectionsDensity = int(data["elements"][0]["tags"]["total"]) / area
             
-            response = requests.post("https://overpass-api.de/api/interpreter", data=intersectionsQuery)
-            response.raise_for_status()
-            if response.status_code == 200:
-               data = response.json()
-               if "elements" in data:
-                   intersectionsDensity = len(data["elements"]) / area
+            print(f"Buildings density: {buildingsDensity} per sq.km, Intersections density: {intersectionsDensity} per sq.km")
                    
             if buildingsDensity >= 1200 or intersectionsDensity >= 180:
                 self.densityClass = DensityClass.DENSE_URBAN.value

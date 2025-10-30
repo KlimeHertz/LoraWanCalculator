@@ -28,7 +28,7 @@ class Gmaps(QObject):
                 }
                 response = await client.get(self.url, params=params)
                 response.raise_for_status()
-                print("API call successful", response.json())
+                #print("API call successful", response.json())
                 self.pointsElevation.append(response.json())
             except httpx.HTTPStatusError as exc:
                 print(f"Error response {exc.response.status_code} while requesting {exc.request.url!r}.")
