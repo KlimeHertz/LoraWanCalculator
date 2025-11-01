@@ -14,9 +14,16 @@ class Link(QObject):
         self.endDevice = endDevice
         self.distance = distance
         self.__pointsBetweenDevices()
+                
+    def updateDistance(self, distance: float):
+        self.distance = distance
+        self.__pointsBetweenDevices()
         
     def getPointsBetweenDevices(self):        
         return self.points
+    
+    def getGatewayId(self):
+        return self.startId if isinstance(self.startDevice, Gateway) else self.endId
 
     def __pointsBetweenDevices(self):
         distanceInKm = self.distance / 1000.0

@@ -36,18 +36,14 @@ class Gmaps(QObject):
         return self.pointsElevation
 
     def _calculateDistances(self, points, distance):
-        # compute distance per segment (assume points is a sequence of vertices)
-        countPoints = len(points) if points is not None else 0
-        if countPoints <= 1:
-            distancePerPoint = float(distance)
-        else:
-            segments = max(1, countPoints - 1)
-            distancePerPoint = float(distance) / segments
-            
-        return np.arange(0, distance + distancePerPoint, distancePerPoint)
+        # points include start and end
+        return np.linspace(0, distance, len(points), endpoint=True)
 
     def getElevations(self, lineId, locations, distance):
         distances = self._calculateDistances(locations, distance)
+        if len(distances) != len(locations):
+            print("Error: number of distances does not match number of locations")
+            distances = self._calculateDistances(locations, distance)
         
         loop = asyncio.new_event_loop()
         asyncio.set_event_loop(loop)

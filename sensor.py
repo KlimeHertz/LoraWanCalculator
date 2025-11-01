@@ -9,6 +9,9 @@ class Sensor(QObject):
         self.longitude = longitude
         self.powerTx = powerTx
         self.antennaGain = antennaGain
+        
+    def getId(self):
+        return self.id
 
     def getCoords(self):
         return (self.latitude, self.longitude)

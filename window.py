@@ -146,7 +146,8 @@ class MainWindow(QWidget):
         self.links[id] = Link(id, startId, endId, startDevice, endDevice, distance)
         self.gMaps.getElevations(id, self.links[id].getPointsBetweenDevices(), distance)
         
-    def onLineReDrawn(self, id, distance):
+    def onLineReDrawn(self, id, distance):        
+        self.links[id].updateDistance(distance)
         self.gMaps.getElevations(id, self.links[id].getPointsBetweenDevices(), distance)
         
     def onMarkerAdded(self, id , lat, lng, _type, name, txpower, antgain,active, notes):
@@ -161,7 +162,10 @@ class MainWindow(QWidget):
     
     def onMarkerDragged(self, id, lat, lng):
         self.resultsEdit.append(f"Marker {id} dragged to: {lat}, {lng}")
-        self.gateways[id].updateCoords(lat, lng)
+        if id in self.sensors.keys():
+            self.sensors[id].updateCoords(lat, lng)
+        elif id in self.gateways.keys():
+            self.gateways[id].updateCoords(lat, lng)
         
     def onMarkerClicked(self, id):
         self.resultsEdit.append(f"Marker {id} clicked")
