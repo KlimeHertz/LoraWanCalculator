@@ -3,6 +3,7 @@ import os
 import httpx
 import asyncio
 import numpy as np
+import polyline as pl
 
 
 class Gmaps(QObject):
@@ -17,13 +18,16 @@ class Gmaps(QObject):
     async def _callGApi(self, locations):
         self.pointsElevation.clear()
         locationsStr = ""
-        for location in locations:
-            locationsStr += f"{location[0]},{location[1]}|"
+        #for location in locations:
+            #locationsStr += f"{location[0]},{location[1]}|"
+        #using polyline to encode locations
+        locationsStr = pl.encode(locations, precision=5)
+        #print("Encoded locations:", locationsStr)
         #for location in locations:
         async with httpx.AsyncClient() as client:
             try:
                 params = {
-                    "locations": locationsStr.rstrip("|"),
+                    "locations": "enc:" + locationsStr,
                     "key": self.apiKey
                 }
                 response = await client.get(self.url, params=params)
@@ -58,3 +62,31 @@ class Gmaps(QObject):
         print("length elevations:", len(elevations))
         self.dataReady.emit({'lineId': lineId, 'distances': distances.tolist(), 'elevations': elevations})
         return elevations
+    
+    def getBulkElevations(self, pointsDict: dict):
+        # Chunk requests into batches of 500 locations, fetch elevations, and update the dict
+        chunk_size = 500
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        
+        locs = list(pointsDict.values())
+        locsids = list(pointsDict.keys())
+        try:    
+            for i in range(0, len(locs), chunk_size):
+                chunk = locs[i:i + chunk_size]
+                try:
+                    result = loop.run_until_complete(self._callGApi(chunk))
+                    if result and len(result) > 0:
+                        for j, res in enumerate(result[0].get('results', [])):
+                            key = locsids[i + j]
+                            elevation = res.get('elevation', None)
+                            vals = pointsDict.get(key, [])
+                            vals.append(elevation)
+                            pointsDict[key] = vals
+                except Exception:
+                # On error, pad with None for the chunk to keep alignment
+                    print(f"Error fetching elevations for chunk starting at index {i}")
+        finally:
+            loop.close()
+                
+        self.dataReady.emit(pointsDict)

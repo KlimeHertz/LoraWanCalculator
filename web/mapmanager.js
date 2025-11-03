@@ -25,13 +25,21 @@ export class MapManager {
             if (id.includes("marker_")) {
               const marker = this.markers.get(id);
             this.instance.setView([marker.getLat(), marker.getLong()], 12);
-            }            
-        });
+            }});
+
+            this.py?.sigOnPathLossDictReady.connect((pathLossDict) => {
+            this.py.printMessage(`Path loss data received, processing...${pathLossDict}`);
+            this.py.printMessage("Received path loss data from Python, processing...");
+            this._processPathLossData(pathLossDict);
+            });
         });
 
         window.addEventListener('click', (e) => {
           if (this.observer.getCurrentOperation()==enumStates.changeCoordinatesState){
             this._changeViewCoordinates()
+          }
+          else if (this.observer.getCurrentOperation()==enumStates.startMeasureState){
+            this._startMeasureMode();
           }
         });
     }
@@ -42,6 +50,27 @@ export class MapManager {
 
     _genId(type) { 
       return `${type}_` + Math.random().toString(36).slice(2, 9); 
+    }
+
+    _processPathLossData(pathLossDict) {
+      // Process path loss data received from Python
+      const color = Object.freeze({RED :'#FF0000', ORANGE: '#FF7F00', YELLOW: '#FFFF00', GREEN: '#7FFF00', LIGHT_GREEN: '#00FF00'});
+      var assignedColor = color.RED;
+      this.py.printMessage(`Processing path loss data... ${pathLossDict} degrees found.`);
+      for (const degree in pathLossDict) {
+        for (const point of pathLossDict[degree]) {
+          if (point[5] >= -127) {
+            assignedColor = color.GREEN;
+          }
+        // add a circle marker for each point
+        this.py.printMessage(`Adding point at (${point[2]}, ${point[3]}) with path loss ${point[5]} dB and color ${assignedColor}`);
+        const circleMarker = L.circleMarker([point[2], point[3]], {
+          radius: 5,
+          color: assignedColor,
+          fillOpacity: 0.5
+        }).addTo(this.instance);
+        }
+      }
     }
 
     _getDeviceCategoryAndType(icon) {
@@ -364,6 +393,11 @@ export class MapManager {
       if (layer instanceof L.Marker && layer.dragging) {
         layer.dragging.enable();
       }});
+    }
+
+    _startMeasureMode() {
+      this.py.triggerStartMeasure();
+      this.observer.navBarActionEventEnded();
     }
 
     saveToLocalStorage() {

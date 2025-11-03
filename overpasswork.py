@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 import numpy as np
-import aiohttp
-import asyncio
+import requests
+import time
 import math
 import enum
 
@@ -29,44 +29,45 @@ class overPassWorker(QObject):
     def run(self):
         try:            
             self.__getPointsCoordsInRadius(self.radiusm)
-            asyncio.run(self.__calculateAreaDensity(self.radiusm))
-            self.finished.emit(self.densityDict, self.densityClass, self.buildingsDensity, self.intersectionsDensity)
+            print(f"Total points to query: {len(self.densityDict)}")
+            self.__calculateAreaDensity(self.radiusm)
         except Exception as e:
             self.error.emit(f"Error in OverpassWorker: {e}")
     
     def __getPointsCoordsInRadius(self,radiusm: float=10000):
-        linePoints = np.arange(100, radiusm, 100)
+        distances = np.linspace(0, radiusm, num=100, endpoint=True)
         degrees = 360
         for degree in range(degrees):
-            for point in linePoints:
+            for distance in distances:
                 angleRad = math.radians(degree)
-                dLat = (point / 111320) * math.cos(angleRad)
-                dLon = (point / (111320 * math.cos(math.radians(self.latitude)))) * math.sin(angleRad)
+                dLat = (distance / 111320) * math.cos(angleRad)
+                dLon = (distance / (111320 * math.cos(math.radians(self.latitude)))) * math.sin(angleRad)
                 pointLat = self.latitude + dLat
                 pointLon = self.longitude + dLon
-                self.densityDict[point] = [pointLat, pointLon]
-                
-    async def __postWithRetry(self, session, query):
+                self.densityDict[f"{degree}-{distance}"] = [pointLat, pointLon]
+
+    def __postWithRetry(self, session, query, max_retries: int = 5):
             delay = 1.0
-            while True:
+            for attempt in range(max_retries):
                 try:
-                    async with session.post("https://overpass-api.de/api/interpreter", data={'data': query}, timeout=60) as resp:
-                        if resp.status == 200:
-                            try:
-                                data = await resp.json()
-                                return data
-                            except Exception as e:
-                                print(f"Invalid JSON from Overpass: {e}; retrying in {delay}s")
-                        else:
-                            text = await resp.text()
-                            print(f"Overpass returned status {resp.status}: {text[:200]!s}; retrying in {delay}s")
+                    resp = session.post("https://overpass-api.de/api/interpreter", data={'data': query}, timeout=60)
+                    if resp.status_code == 200:
+                        try:
+                            data = resp.json()
+                            return data
+                        except Exception as e:
+                            print(f"Invalid JSON from Overpass: {e}; retrying in {delay}s")
+                    else:
+                        text = resp.text
+                        print(f"Overpass returned status {resp.status_code}: {text[:200]!s}; retrying in {delay}s")
                 except Exception as e:
                     print(f"Error querying Overpass API: {e}; retrying in {delay}s")
-                await asyncio.sleep(delay)
+                time.sleep(delay)
                 delay = min(delay * 2, 30.0)
-                
-    async def __calculateAreaDensity(self, radiusm: float):
-
+            raise RuntimeError("Failed to query Overpass API after retries")
+        
+        
+    def __calculateAreaDensity(self, radiusm: float):
         area = math.pi * (radiusm/1000)**2
 
         buildingsQuery = f"""
@@ -85,26 +86,28 @@ class overPassWorker(QObject):
                             (._;>;);
                             out count;"""
 
-        async with aiohttp.ClientSession() as session:
+        with requests.Session() as session:
             # buildings
-            data = await self.__postWithRetry(session, buildingsQuery)
             buildingsCount = 0
             try:
+                data = self.__postWithRetry(session, buildingsQuery)
                 if "elements" in data and data["elements"]:
                     tags = data["elements"][0].get("tags", {})
                     buildingsCount = int(tags.get("total", 0))
-            except Exception:
+            except Exception as e:
+                print(f"Buildings query failed: {e}")
                 buildingsCount = 0
             buildingsDensity = buildingsCount / area if area > 0 else 0
 
             # intersections
-            data = await self.__postWithRetry(session, intersectionsQuery)
             intersectionsCount = 0
             try:
+                data = self.__postWithRetry(session, intersectionsQuery)
                 if "elements" in data and data["elements"]:
                     tags = data["elements"][0].get("tags", {})
                     intersectionsCount = int(tags.get("total", 0))
-            except Exception:
+            except Exception as e:
+                print(f"Intersections query failed: {e}")
                 intersectionsCount = 0
             intersectionsDensity = intersectionsCount / area if area > 0 else 0
 
@@ -120,4 +123,6 @@ class overPassWorker(QObject):
             
         self.buildingsDensity = buildingsDensity
         self.intersectionsDensity = intersectionsDensity
+        
+        self.finished.emit(self.densityDict, self.densityClass, self.buildingsDensity, self.intersectionsDensity)
         

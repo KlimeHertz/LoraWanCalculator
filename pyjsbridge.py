@@ -1,6 +1,7 @@
 from PyQt6.QtCore import QObject, pyqtSlot, pyqtSignal, QJsonDocument, QUrl
 from PyQt6.QtWidgets import QFileDialog
 from PyQt6.QtCore import Qt
+import numpy as np
 
 class pyJsBridge(QObject):
     saveTriggered = pyqtSignal()
@@ -13,6 +14,8 @@ class pyJsBridge(QObject):
     sigMarkerRemoved = pyqtSignal(str)
     sigTreeDoubleClicked = pyqtSignal(str,name="sigTreeDoubleClicked")
     sigOnLineClicked = pyqtSignal(str)
+    sigOnStartMeasure = pyqtSignal()
+    sigOnPathLossDictReady = pyqtSignal(dict)
     
     def __init__(self, parent):
         super().__init__()     
@@ -67,6 +70,30 @@ class pyJsBridge(QObject):
     def printMessage(self, msg):
         print(f"Message from JS: {msg}")
         
+    @pyqtSlot()
+    def triggerStartMeasure(self):
+        self.sigOnStartMeasure.emit()
+        print("Start Measure triggered from JS")
+
+    @pyqtSlot(dict)
+    def onP1812MeasurementsFinished(self, pathLossDict: dict):
+        print("P1812 Measurements finished, emitting path loss dict to JS")
+        # Normalize NumPy scalars/arrays to native Python types
+        def _to_native(o):
+            if isinstance(o, dict):
+                return {k: _to_native(v) for k, v in o.items()}
+            if isinstance(o, (list, tuple)):
+                return type(o)(_to_native(v) for v in o)
+            if np is not None:
+                if isinstance(o, np.ndarray):
+                    return _to_native(o.tolist())
+                if isinstance(o, (np.floating, np.integer, np.bool_)):
+                    return o.item()
+            return o
+
+        pathLossDict = _to_native(pathLossDict)
+        self.sigOnPathLossDictReady.emit(pathLossDict)
+
     @pyqtSlot('QVariant')
     def onSaveMapData(self, data):
         doc = QJsonDocument.fromVariant(data)

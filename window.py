@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import (QWidget, QTabWidget, QVBoxLayout, QSplitter,
 )
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWebChannel import QWebChannel
-from PyQt6.QtCore import Qt, QStringListModel, QUrl
+from PyQt6.QtCore import Qt, QStringListModel, QUrl, QThread
 import sys
 from pathlib import Path
 from pyjsbridge import pyJsBridge
@@ -15,6 +15,7 @@ from elevationplot import ElevationPlot
 from gateway import Gateway
 from sensor import Sensor
 from link import Link
+from p1812worker import p1812Worker
 
 class icons(Enum):
     Gateway = "web/images/loragateway.png"
@@ -85,6 +86,7 @@ class MainWindow(QWidget):
         self.jsBridge.sigMarkerRemoved.connect(self.onMarkerRemoved)
         self.jsBridge.sigLineAdded.connect(self.onLineAdded)
         self.jsBridge.sigOnLineClicked.connect(self.onLineClicked)
+        self.jsBridge.sigOnStartMeasure.connect(self.onStartMeasurements)
         self.devicesView.doubleClicked.connect(lambda index: self.jsBridge.sigTreeDoubleClicked.emit(index.data(Qt.ItemDataRole.UserRole)['id']))
         self.jsBridge.sigLineReDrawn.connect(self.onLineReDrawn)
 
@@ -115,6 +117,7 @@ class MainWindow(QWidget):
         self.gateways = dict()
         self.sensors = dict()
         self.links = dict()
+        self.threads = list()
 
         mainTabLayout.addWidget(hsplit)
 
@@ -177,3 +180,32 @@ class MainWindow(QWidget):
     def onLineClicked(self, id):
         self.model.HighlightItemById(id)
         self.elevationPlot.plotElevationForLine(id)        
+        
+    def onStartMeasurements(self):
+        self.resultsEdit.append(f"Starting P1812 measurements")
+        for gateway in self.gateways.values():            
+            worker = p1812Worker(longitude=gateway.longitude,
+                                 latitude=gateway.latitude,
+                                 txpower=gateway.powerTx,
+                                 antennaGain=gateway.antennaGain,
+                                 rxAntennaHeight=1.0,
+                                 txAntennaHeight=1.0,
+                                 lineLoss=0.0,
+                                 zoneType=4,
+                                 clutterType=gateway.buildingDensity,
+                                 distances=gateway.densityDict
+                                 )
+            thread = QThread()
+            worker.moveToThread(thread)
+            worker.finished.connect(self.jsBridge.onP1812MeasurementsFinished)
+            worker.finished.connect(self.onP1812MeasurementsFinished)
+            worker.error.connect(self.onP1812MeasurementsError)
+            thread.started.connect(worker.run)
+            thread.start()
+            self.threads.append((thread, worker))
+            
+    def onP1812MeasurementsFinished(self, pathLossDict: dict):
+        self.resultsEdit.append(f"P1812 measurements finished with path loss data {pathLossDict}")
+
+    def onP1812MeasurementsError(self, errorMsg: str):
+        self.resultsEdit.append(f"Error during P1812 measurements: {errorMsg}")

@@ -24,7 +24,7 @@ const nav = new NavBar({
         { id: 'deletedevice',   label: 'Delete Device',   icon: icons.deletedevice,     onClick: () => observer.navBarActionEventTriggered(enumStates.deleteDeviceState,enumActionNotification.deleteDeviceState) },
         { id: 'linedelete', label: 'Delete Line', icon: icons.linedelete, onClick: () => observer.navBarActionEventTriggered(enumStates.deleteLineState,enumActionNotification.deleteLineState) },
         { id: 'duplicatedevice', label: 'Duplicate Device', icon: icons.duplicatedevice, onClick: () => observer.navBarActionEventTriggered(enumStates.duplicateDeviceState,enumActionNotification.duplicateDeviceState) },
-        { id: 'measure', label: 'Start Measurements', icon: icons.measure, onClick: () => observer.navBarActionEventTriggered(enumStates.changeCoordinatesState,enumActionNotification.changeCoordinatesState) },
+        { id: 'measure', label: 'Start Measurements', icon: icons.measure, onClick: () => observer.navBarActionEventTriggered(enumStates.startMeasureState,enumActionNotification.startMeasureState) },
         { id: 'showhidelab', label: 'Show/Hide Labels', icon: icons.showhidelab, onClick: () => dispatchUpperNavBarEvent('showhidelab','showhidelab') },
         { id: 'gotocoordinates', label: 'Goto to Coordinates', icon: icons.gotocoordinates, onClick: () => observer.navBarActionEventTriggered(enumStates.changeCoordinatesState,enumActionNotification.changeCoordinatesState) },
       ],

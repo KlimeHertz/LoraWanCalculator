@@ -22,13 +22,14 @@ class Gateway(QObject):
         self.thread.started.connect(self.worker.run)
         self.worker.finished.connect(self.onWorkerFinished)
         self.worker.error.connect(self.onWorkerError)
-        self.worker.finished.connect(lambda: self.thread.quit())
+        #self.worker.finished.connect(lambda: self.thread.quit())
         self.thread.finished.connect(self.worker.deleteLater)
         self.thread.finished.connect(self.thread.deleteLater)
         self.thread.start()
 
     @pyqtSlot(dict, int, float, float)
     def onWorkerFinished(self, densityDict: dict, densityClass: int, buildingDensity: float, intersectionDensity: float):
+        print("OverpassWorker finished")
         self.densityDict = densityDict
         self.densityClass = densityClass
         self.buildingDensity = buildingDensity

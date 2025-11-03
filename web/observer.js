@@ -7,7 +7,8 @@ export const enumStates = Object.freeze({
     deleteDeviceState : 'deletedevice',
     deleteLineState : 'deleteline',
     duplicateDeviceState : 'duplicatedevice',
-    changeCoordinatesState : 'changecoord'
+    changeCoordinatesState : 'changecoord',
+    startMeasureState : 'startmeasure',
 })
 
 export const enumActionNotification = Object.freeze({
@@ -17,7 +18,8 @@ export const enumActionNotification = Object.freeze({
     deleteDeviceState : 'Select the device to delete',
     deleteLineState : 'Click on a line to delete it.',
     duplicateDeviceState : 'Select the device to duplicate',
-    changeCoordinatesState : 'Click on the map to change the view coordinates.'
+    changeCoordinatesState : 'Click on the map to change the view coordinates.',
+    startMeasureState : 'Measurments started.'
 })
 
 export class globalObserver {
@@ -48,6 +50,12 @@ export class globalObserver {
 
     getCurrentOperation(){
         return this.currentOperation;
+    }
+
+    triggerStartMeasureEvent(){
+        this.observed['mapManager'].startMeasureMode();
+        this.observed['upperNavBar'].notify('Measurment started');
+        setTimeout(() => this.observed['upperNavBar'].clearMessages(), 500);
     }
 
     triggerSaveEvent(){
